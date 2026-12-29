@@ -19,6 +19,8 @@ con mi tarjeta"). Hoy, en un grupo de dos, hay que elegir "Porcentaje" y escribi
   que ya diga "a crédito" o el blue, que tienen prioridad) y en el detalle, donde reemplaza a
   "1 personas · $X cada uno".
 - Vale también para los 100/0 ya cargados: es el mismo reparto.
-- No vale para montos exactos: así se guardan los préstamos y los pagos al saldar.
+- No vale para préstamos ni movimientos del saldado (`prestamo`, `balance`), sea cual sea su
+  reparto: el saldado automático y los préstamos de WhatsApp se guardan como 0/100. Tampoco para
+  montos exactos.
 
 **Fuera de alcance.** Préstamos en cuotas, montos exactos en cuotas, totales y gráficos del grupo.

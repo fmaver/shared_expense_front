@@ -11,7 +11,7 @@ import { useCurrentMember } from '@/hooks/useCurrentMember';
 import { useCategories } from '@/hooks/useCategories';
 import { FALLBACK_EMOJI } from '@/components/search/SearchResultRow';
 import { avatarBg, initials } from '@/utils/avatar';
-import { computeSplit, netOf, shareOf, soleParticipantId } from '@/utils/split';
+import { computeSplit, netOf, shareOf, soleOwnerOf } from '@/utils/split';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { ExpenseResponse, Member } from '@/types/expense';
 import { baseDescription } from '@/utils/search';
@@ -151,7 +151,7 @@ export function ExpenseDetailDialog({
     net: netOf(expense, split, id),
   }));
 
-  const soleId = soleParticipantId(expense.splitStrategy);
+  const soleId = soleOwnerOf(expense);
   const splitTitle = (() => {
     if (soleId != null) {
       return soleId === currentMember?.id
