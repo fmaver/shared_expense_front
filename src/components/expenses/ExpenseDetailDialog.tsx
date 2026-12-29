@@ -11,7 +11,7 @@ import { useCurrentMember } from '@/hooks/useCurrentMember';
 import { useCategories } from '@/hooks/useCategories';
 import { FALLBACK_EMOJI } from '@/components/search/SearchResultRow';
 import { avatarBg, initials } from '@/utils/avatar';
-import { computeSplit, netOf, shareOf } from '@/utils/split';
+import { computeSplit, netOf, shareOf, soleParticipantId } from '@/utils/split';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { ExpenseResponse, Member } from '@/types/expense';
 import { baseDescription } from '@/utils/search';
@@ -151,7 +151,13 @@ export function ExpenseDetailDialog({
     net: netOf(expense, split, id),
   }));
 
+  const soleId = soleParticipantId(expense.splitStrategy);
   const splitTitle = (() => {
+    if (soleId != null) {
+      return soleId === currentMember?.id
+        ? t('expenseDetail.splitAllYours')
+        : t('expenseDetail.splitAllOf', { name: memberName(members, soleId) });
+    }
     if (expense.splitStrategy.type === 'percentage' && expense.splitStrategy.percentages) {
       return Object.values(expense.splitStrategy.percentages)
         .map(p => Math.round(p ?? 0))
@@ -338,7 +344,9 @@ export function ExpenseDetailDialog({
               <div className="flex items-baseline justify-between gap-2">
                 <p className="truncate text-[13px] font-bold text-foreground">{splitTitle}</p>
                 <p className="shrink-0 text-[11.5px] font-medium text-muted-2">
-                  {evenShare != null
+                  {soleId != null
+                    ? formatAmount(expense.amount, expense.currency)
+                    : evenShare != null
                     ? t('expenseDetail.splitCountEach', {
                         count: split.participantIds.length,
                         amount: formatAmount(evenShare, expense.currency),

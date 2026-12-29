@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 import type { ExpenseResponse, Member } from '@/types/expense';
 import { ExpenseDetailDialog } from './ExpenseDetailDialog';
 import { useCurrency } from '@/contexts/CurrencyContext';
-import { computeSplit, isOutsider, netOf } from '@/utils/split';
+import { computeSplit, isOutsider, netOf, soleParticipantId } from '@/utils/split';
 import { FALLBACK_EMOJI, Highlighted } from '@/components/search/SearchResultRow';
 import { baseDescription } from '@/utils/search';
 
@@ -145,6 +145,12 @@ export function ExpenseRow({
     if (hasInstallments) return t('expenses.metaCredit');
     // La lista personal es de una sola persona: "iguales entre 1" no dice nada.
     if (variant === 'category') return '';
+    const soleId = soleParticipantId(expense.splitStrategy);
+    if (soleId != null) {
+      return soleId === currentMember?.id
+        ? t('expenses.metaAllYours')
+        : t('expenses.metaAllOf', { name: memberName(members, soleId) });
+    }
     if (expense.splitStrategy.type === 'exact') return t('expenses.metaExactSplit');
     if (expense.splitStrategy.type === 'percentage') return '';
     return split.isEven

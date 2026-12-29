@@ -60,6 +60,30 @@ export function computeSplit(expense: SplittableExpense, members: Member[]): Exp
   };
 }
 
+/** Lo mínimo para saber entre quiénes se reparte; en el formulario puede haber valores vacíos. */
+interface SplitShape {
+  type: SplitStrategy['type'];
+  participantIds?: number[] | null;
+  percentages?: Record<string, number | null> | null;
+}
+
+/**
+ * La única persona a cargo del gasto entero, o `null` si se reparte.
+ *
+ * Los montos exactos quedan afuera a propósito: así se guardan los préstamos y los pagos al
+ * saldar, y "todo de Guadi" ahí diría otra cosa.
+ */
+export function soleParticipantId(strategy: SplitShape): number | null {
+  if (strategy.type === 'equal') {
+    return strategy.participantIds?.length === 1 ? strategy.participantIds[0] : null;
+  }
+  if (strategy.type === 'percentage') {
+    const whole = Object.entries(strategy.percentages ?? {}).find(([, pct]) => (pct ?? 0) >= 99.99);
+    return whole ? parseInt(whole[0], 10) : null;
+  }
+  return null;
+}
+
 /** Lo que le toca pagar a un miembro. 0 si no participa. */
 export function shareOf(split: ExpenseSplit, memberId: number | null | undefined): number {
   if (memberId == null) return 0;
