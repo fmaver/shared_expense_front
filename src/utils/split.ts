@@ -60,6 +60,42 @@ export function computeSplit(expense: SplittableExpense, members: Member[]): Exp
   };
 }
 
+/** Lo mínimo para saber entre quiénes se reparte; en el formulario puede haber valores vacíos. */
+interface SplitShape {
+  type: SplitStrategy['type'];
+  participantIds?: number[] | null;
+  percentages?: Record<string, number | null> | null;
+}
+
+/**
+ * La única persona a cargo del gasto entero, o `null` si se reparte.
+ *
+ * Mira sólo el reparto. Para un gasto ya guardado va `soleOwnerOf`, que además descarta los
+ * movimientos internos. Los montos exactos quedan afuera: se dicen como lo que son.
+ */
+export function soleParticipantId(strategy: SplitShape): number | null {
+  if (strategy.type === 'equal') {
+    return strategy.participantIds?.length === 1 ? strategy.participantIds[0] : null;
+  }
+  if (strategy.type === 'percentage') {
+    const entries = Object.entries(strategy.percentages ?? {}).filter(([, pct]) => (pct ?? 0) > 0);
+    return entries.length === 1 && Math.abs((entries[0][1] ?? 0) - 100) <= 0.01
+      ? parseInt(entries[0][0], 10) : null;
+  }
+  return null;
+}
+
+/**
+ * De quién es un gasto guardado, o `null` si se reparte o no es un gasto.
+ *
+ * Un préstamo o un pago al saldar también cae entero sobre una persona (el saldado se guarda
+ * como 0/100), pero es plata que se movió: "todo de Guadi" ahí diría otra cosa.
+ */
+export function soleOwnerOf(expense: Pick<ExpenseResponse, 'category' | 'splitStrategy'>): number | null {
+  if (expense.category === 'balance' || expense.category === 'prestamo') return null;
+  return soleParticipantId(expense.splitStrategy);
+}
+
 /** Lo que le toca pagar a un miembro. 0 si no participa. */
 export function shareOf(split: ExpenseSplit, memberId: number | null | undefined): number {
   if (memberId == null) return 0;

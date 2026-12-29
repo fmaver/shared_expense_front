@@ -23,6 +23,7 @@ import { ContextCard, ContextDateRow, ContextRow } from './ContextRows';
 import { PaymentPicker } from './ContextPickers';
 import type { ExpenseCreate, ExpenseResponse, Member, SplitStrategy } from '@/types/expense';
 import { SplitValuesEditor } from './SplitValuesEditor';
+import { soleParticipantId } from '@/utils/split';
 import { evenSplit, splitStatus, type SplitValues } from '@/utils/splitEditing';
 
 /** Qué se está cargando. Un préstamo es un gasto con otra categoría y otro reparto. */
@@ -334,6 +335,12 @@ export function AddExpenseDialog({
   })();
 
   const splitLabel = (() => {
+    const soleId = soleParticipantId(form.splitStrategy);
+    if (soleId != null) {
+      return soleId === currentMemberId
+        ? t('expenseForm.pillAllYours')
+        : t('expenseForm.pillAllOf', { name: memberName(soleId) });
+    }
     if (form.splitStrategy.type === 'percentage') return t('expenseForm.pillPercentage');
     if (form.splitStrategy.type === 'exact') return t('expenseForm.pillExact');
     const count = form.splitStrategy.participantIds?.length ?? members.length;
@@ -675,7 +682,7 @@ export function AddExpenseDialog({
                     ))}
                   </div>
 
-                  {form.splitStrategy.type === 'equal' && members.length > 2 && (
+                  {form.splitStrategy.type === 'equal' && members.length > 1 && (
                     <div>
                       <p className="mb-2 text-[10.5px] font-bold uppercase tracking-[0.13em] text-muted-2">
                         {t('expenseForm.participants')}
