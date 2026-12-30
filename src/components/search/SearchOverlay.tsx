@@ -13,7 +13,7 @@ import { RecurringRow } from '@/components/search/RecurringRow';
 import { GroupChip } from '@/components/search/GroupChip';
 import { avatarBg, initials } from '@/utils/avatar';
 import { formatDayMonthYear } from '@/utils/format';
-import { groupPurchases, type Purchase } from '@/utils/search';
+import { MOVEMENTS, groupPurchases, type Purchase } from '@/utils/search';
 import type { ExpenseSearchResult, Group } from '@/types/expense';
 
 /** Filtro de la búsqueda general: todo, los gastos personales, los ingresos, o un grupo por id. */
@@ -316,7 +316,7 @@ export function SearchOverlay() {
                   const archived = archivedIds.has(p.first.groupId);
                   const emoji = p.first.kind === 'income'
                     ? INCOME_EMOJI
-                    : categories.find(c => c.name === p.first.category)?.emoji;
+                    : categories.find(c => c.name === p.first.category)?.emoji ?? MOVEMENTS[p.first.category]?.emoji;
                   // Un recurrente con un solo mes encontrado se ve como un gasto común.
                   if (p.kind === 'recurring' && p.items.length > 1) {
                     return (

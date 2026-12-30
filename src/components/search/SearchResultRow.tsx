@@ -1,7 +1,7 @@
 import { Fragment } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '@/contexts/CurrencyContext';
-import { highlightParts } from '@/utils/search';
+import { MOVEMENTS, highlightParts } from '@/utils/search';
 import { GroupChip } from '@/components/search/GroupChip';
 import { resultAmount } from '@/components/search/resultAmount';
 import type { ExpenseSearchResult } from '@/types/expense';
@@ -55,7 +55,8 @@ export function SearchResultRow({ result, emoji, query, scope, archived, tabInde
   let status: { text: string; className: string } | null = null;
   if (!isRecurringPersonal && result.periodSettled !== null) {
     if (result.periodSettled) {
-      status = result.yourShare !== null && result.yourShare > 0
+      // En un préstamo la "parte" es todo el monto de quien lo recibió: no dice nada.
+      status = result.yourShare !== null && result.yourShare > 0 && !(result.category in MOVEMENTS)
         ? { text: t('search.yourShare', { amount: formatAmount(result.yourShare, result.currency) }), className: 'text-muted-1' }
         : { text: t('search.settled'), className: 'text-positive' };
     } else {
