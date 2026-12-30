@@ -378,7 +378,8 @@ export function AddExpenseDialog({
   })();
 
   const showContext = !hidePayerAndSplit;
-  const showPayment = showContext && mode === 'expense' && !isOneTimeGroup && !isRecurring;
+  // En lo personal no se pregunta quién pagó ni cómo se reparte, pero débito o crédito sí.
+  const showPayment = mode === 'expense' && !isOneTimeGroup && !isRecurring;
   const canPickMode = !isEdit && !hidePayerAndSplit && members.length > 1;
 
   return (
