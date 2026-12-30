@@ -24,6 +24,7 @@ import { PaymentPicker } from './ContextPickers';
 import type { ExpenseCreate, ExpenseResponse, Member, SplitStrategy } from '@/types/expense';
 import { SplitValuesEditor } from './SplitValuesEditor';
 import { soleParticipantId } from '@/utils/split';
+import { purchaseTotal, splitForCopy } from '@/utils/duplicate';
 import { evenSplit, splitStatus, type SplitValues } from '@/utils/splitEditing';
 
 /** Qué se está cargando. Un préstamo es un gasto con otra categoría y otro reparto. */
@@ -37,6 +38,8 @@ interface AddExpenseDialogProps {
   onSubmit: (expense: ExpenseCreate) => void;
   members: Member[];
   initialExpense?: ExpenseResponse;
+  /** Un gasto que se duplica: el alta abre con sus datos y fecha de hoy. No es una edición. */
+  duplicateFrom?: ExpenseResponse;
   isSettled?: boolean;
   hidePayerAndSplit?: boolean;
   currentMemberId?: number | null;
@@ -90,11 +93,8 @@ function buildInitial(
 
   if (initialExpense) {
     // Una cuota muestra su parte; el formulario edita el gasto entero, así que se re-multiplica.
-    const amount = initialExpense.paymentType === 'credit' && initialExpense.installments > 1
-      ? initialExpense.amount * initialExpense.installments
-      : initialExpense.amount;
     return {
-      amountText: formatKeypadAmount(amount),
+      amountText: formatKeypadAmount(purchaseTotal(initialExpense)),
       // El "(3/6)" del título lo agrega el backend al expandir las cuotas; no se re-edita.
       description: initialExpense.description.replace(/\s*\(\d+\/\d+\)\s*$/, ''),
       date: initialExpense.date,
@@ -130,8 +130,20 @@ function buildInitial(
   };
 }
 
+/** El alta de una copia: los datos del original, con fecha de hoy y gente que sigue en el grupo. */
+function buildCopy(source: ExpenseResponse, members: Member[], currentMemberId?: number | null): FormState {
+  const copy = buildInitial(source, members, '', currentMemberId);
+  const blank = buildInitial(undefined, members, '', currentMemberId);
+  return {
+    ...copy,
+    date: blank.date,
+    payerId: members.some(m => m.id === source.payerId) ? source.payerId : blank.payerId,
+    splitStrategy: splitForCopy(source.splitStrategy, members),
+  };
+}
+
 export function AddExpenseDialog({
-  open, onOpenChange, onSubmit, members, initialExpense, isSettled = false,
+  open, onOpenChange, onSubmit, members, initialExpense, duplicateFrom, isSettled = false,
   hidePayerAndSplit = false, currentMemberId, groupId, onSuccess,
   isRecurringEdit = false, isOneTimeGroup = false, initialMode = 'expense', scanFile = null,
   scanDraft = null,
@@ -162,7 +174,9 @@ export function AddExpenseDialog({
 
   useEffect(() => {
     if (!open) { scan.endSession(); return; }
-    setForm(buildInitial(initialExpense, members, categories[0]?.name ?? '', currentMemberId));
+    setForm(duplicateFrom
+      ? buildCopy(duplicateFrom, members, currentMemberId)
+      : buildInitial(initialExpense, members, categories[0]?.name ?? '', currentMemberId));
     setMode(initialExpense?.category === 'prestamo' ? 'loan' : initialMode);
     setPicker(null);
     setIsRecurring(false);
@@ -177,11 +191,12 @@ export function AddExpenseDialog({
     Las categorías llegan por red. Si la hoja se abre antes de que lleguen, el estado inicial
     queda sin categoría y el guardado se traba en una validación que el usuario no ve venir:
     los chips no muestran ninguna elegida y el botón parece no hacer nada. En cuanto llegan,
-    se elige la primera.
+    se elige la primera — mirando el estado vigente y no el de este render: al abrir para editar
+    o duplicar, el gasto recién se cargó en el efecto de arriba y pisarlo le cambiaba la categoría.
   */
   useEffect(() => {
     if (open && mode === 'expense' && !form.category && categories.length > 0) {
-      setForm(prev => ({ ...prev, category: categories[0].name }));
+      setForm(prev => (prev.category ? prev : { ...prev, category: categories[0].name }));
     }
   }, [open, mode, form.category, categories]);
 
@@ -376,7 +391,9 @@ export function AddExpenseDialog({
         {/* ── Barra superior ───────────────────────────────────────────────────────── */}
         <div className="flex items-center justify-between gap-2 px-5 pb-2 pt-1">
           <DialogTitle className="text-[13px] font-bold text-foreground">
-            {isEdit ? t('expenseForm.editExpense') : t('expenseForm.addExpense')}
+            {isEdit
+              ? t('expenseForm.editExpense')
+              : t(duplicateFrom ? 'expenseForm.duplicateExpense' : 'expenseForm.addExpense')}
           </DialogTitle>
           <div className="flex items-center gap-1">
             <button

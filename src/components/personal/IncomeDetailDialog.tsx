@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pencil, Trash2 } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
+import { Repeat, X } from 'lucide-react';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Cell, DarkBox, DetailAction } from '@/components/ui/DetailSheet';
 import { Input } from '@/components/ui/input';
 import { CurrencyToggle } from '@/components/ui/CurrencyToggle';
-import { capitalize } from '@/utils/format';
+import { capitalize, formatCurrency } from '@/utils/format';
+import { toArs } from '@/utils/ledgerMoney';
 import type { IncomeInstanceResponse } from '@/types/expense';
 
 interface IncomeDetailDialogProps {
@@ -13,23 +14,20 @@ interface IncomeDetailDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   formatAmount: (amount: number, currency?: string) => string;
+  /** La cotización con la que el mes pasa los dólares a pesos. */
+  usdRate: number;
   /** Persist an edit; returns true on success so the dialog can leave edit mode. */
   onSave: (income: IncomeInstanceResponse, label: string, amount: number, currency: 'ARS' | 'USD') => Promise<boolean>;
   onDelete: (income: IncomeInstanceResponse) => void;
+  onDuplicate: (income: IncomeInstanceResponse) => void;
 }
 
 /**
- * Tap-to-open detail sheet for a personal income, with edit + delete actions
- * that are always reachable (including on touch). Mirrors the expenses'
- * row → detail-dialog pattern.
+ * El detalle de un ingreso, armado como el de un gasto: la cifra en el bloque oscuro, los datos
+ * en su tarjeta y las acciones al pie. No hay día para mostrar: un ingreso se guarda por mes.
  */
 export function IncomeDetailDialog({
-  income,
-  open,
-  onOpenChange,
-  formatAmount,
-  onSave,
-  onDelete,
+  income, open, onOpenChange, formatAmount, usdRate, onSave, onDelete, onDuplicate,
 }: IncomeDetailDialogProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -51,6 +49,7 @@ export function IncomeDetailDialog({
   if (!income) return null;
 
   const isRecurring = income.source === 'recurring';
+  const months = t('months', { returnObjects: true }) as string[];
 
   const handleSave = async () => {
     if (!label || !amount) return;
@@ -62,68 +61,101 @@ export function IncomeDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="text-base leading-tight">
-            {editing ? t('common.edit') : capitalize(income.label)}
-          </DialogTitle>
-          <span
-            className={`inline-flex w-fit text-xs px-1.5 py-0.5 rounded-full font-medium mt-1 ${
-              isRecurring
-                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
-                : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'
-            }`}
+      <DialogContent
+        variant="panel"
+        showCloseButton={false}
+        className="gap-0 overflow-hidden bg-ink p-0 rounded-t-sheet"
+      >
+        <div className="relative bg-ink px-5 pb-5 pt-4 lg:pt-5">
+          <DialogClose
+            render={
+              <button
+                type="button"
+                aria-label={t('expenseDetail.close')}
+                className="absolute right-4 top-4 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-paper/50 outline-none transition-colors hover:bg-white/10 hover:text-paper focus-visible:ring-2 focus-visible:ring-brand-soft"
+              />
+            }
           >
-            {isRecurring ? t('personal.recurringBadge') : t('personal.variableBadge')}
-          </span>
-        </DialogHeader>
+            <X className="h-4 w-4" />
+          </DialogClose>
 
-        {editing ? (
-          <div className="space-y-2">
-            <Input value={label} onChange={e => setLabel(e.target.value)} placeholder={t('personal.income')} />
-            <div className="flex items-center gap-2">
-              <Input type="number" inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} />
-              <CurrencyToggle value={currency} onChange={setCurrency} />
+          <div className="flex items-start gap-3 pr-8">
+            <div
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-positive-on-dark/[0.14] text-xl font-bold leading-none text-positive-on-dark"
+              aria-hidden="true"
+            >
+              +
             </div>
-            <div className="flex gap-2 justify-end pt-1">
-              <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
-                {t('common.cancel')}
-              </Button>
-              <Button
-                size="sm"
-                className="bg-brand hover:bg-brand/90 text-primary-foreground"
-                disabled={saving || !label || !amount}
-                onClick={handleSave}
-              >
-                {saving ? '…' : t('common.save')}
-              </Button>
+            <div className="min-w-0 flex-1">
+              <DialogTitle className="truncate text-[15px] font-bold leading-tight text-paper">
+                {capitalize(income.label)}
+              </DialogTitle>
+              <p className="mt-1 truncate text-[11.5px] font-medium text-muted-on-dark">
+                {t('personalAdd.incomeTitle')} · {t(isRecurring ? 'personal.recurringBadge' : 'personal.variableBadge')}
+              </p>
             </div>
           </div>
-        ) : (
-          <>
-            <div className="bg-muted/50 rounded-lg px-4 py-3">
-              <div className="flex items-baseline justify-between">
-                <span className="text-xs text-muted-foreground">{t('personal.income')}</span>
-                <span className="text-xl font-bold text-green-600 tabular-nums">
-                  {formatAmount(income.amount, income.currency)}
-                </span>
+
+          <div className="mt-4 flex gap-2">
+            <DarkBox
+              label={t('expenseDetail.amount')}
+              value={`+${formatAmount(income.amount, income.currency)}`}
+              tone="positive"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-3 bg-background px-5 pb-5 pt-4">
+          {editing ? (
+            <>
+              <div className="space-y-2 rounded-[16px] border border-line bg-surface p-4">
+                <Input value={label} onChange={e => setLabel(e.target.value)} aria-label={t('personalAdd.nameLabel')} />
+                <div className="flex items-center gap-2">
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    value={amount}
+                    onChange={e => setAmount(e.target.value)}
+                    aria-label={t('expenseDetail.amount')}
+                  />
+                  <CurrencyToggle value={currency} onChange={setCurrency} />
+                </div>
               </div>
-            </div>
-            <div className="flex gap-2 pt-1">
-              <Button variant="outline" size="sm" className="flex-1" onClick={() => setEditing(true)}>
-                <Pencil className="h-3.5 w-3.5 mr-1.5" />{t('common.edit')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1 text-destructive hover:text-destructive"
-                onClick={() => onDelete(income)}
-              >
-                <Trash2 className="h-3.5 w-3.5 mr-1.5" />{t('common.delete')}
-              </Button>
-            </div>
-          </>
-        )}
+              <div className="flex gap-2">
+                <DetailAction tone="neutral" onClick={() => setEditing(false)}>{t('common.cancel')}</DetailAction>
+                <DetailAction tone="primary" onClick={handleSave} disabled={saving || !label || !amount}>
+                  {saving ? '…' : t('common.save')}
+                </DetailAction>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="rounded-[16px] border border-line bg-surface px-4">
+                <Cell label={t('incomeDetail.month')} value={`${months[income.month - 1] ?? ''} ${income.year}`} />
+                <Cell
+                  label={t('expenseDetail.cellRepeats')}
+                  value={isRecurring ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Repeat className="h-3 w-3 text-muted-1" strokeWidth={2.4} aria-hidden="true" />
+                      {t('expenseDetail.repeatsMonthly')}
+                    </span>
+                  ) : t('incomeDetail.once')}
+                />
+                {income.currency === 'USD' && (
+                  <Cell label={t('incomeDetail.inPesos')} value={formatCurrency(toArs(income.amount, 'USD', usdRate))} />
+                )}
+              </div>
+              <div className="flex gap-2">
+                <DetailAction tone="primary" onClick={() => setEditing(true)}>{t('common.edit')}</DetailAction>
+                {/* Un ingreso fijo ya vuelve solo cada mes: no hay nada que duplicar. */}
+                {!isRecurring && (
+                  <DetailAction tone="neutral" onClick={() => onDuplicate(income)}>{t('common.duplicate')}</DetailAction>
+                )}
+                <DetailAction tone="danger" onClick={() => onDelete(income)}>{t('expenseDetail.delete')}</DetailAction>
+              </div>
+            </>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );

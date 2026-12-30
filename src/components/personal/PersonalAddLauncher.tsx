@@ -8,7 +8,9 @@ import { PersonalExpenseSheet } from './PersonalExpenseSheet';
 import { PersonalIncomeSheet } from './PersonalIncomeSheet';
 import { useScanPicker } from '@/components/expenses/ScanPicker';
 import { readClipboardImage } from '@/utils/clipboardImage';
-import type { PersonalLedgerResponse, CategoryWithEmoji } from '@/types/expense';
+import type {
+  CategoryWithEmoji, ExpenseResponse, IncomeInstanceResponse, PersonalLedgerResponse,
+} from '@/types/expense';
 
 interface PersonalAddLauncherProps {
   ledger: PersonalLedgerResponse | null;
@@ -42,7 +44,23 @@ export function PersonalAddLauncher({ ledger, year, month, categories, refetch }
   const scanPicker = useScanPicker(openScan);
   const [incomeKind, setIncomeKind] = useState<'extra' | 'salary' | null>(null);
 
+  /* Lo que se está duplicando: su hoja abre completa con estos datos. */
+  const [expenseCopy, setExpenseCopy] = useState<ExpenseResponse | null>(null);
+  const [incomeCopy, setIncomeCopy] = useState<IncomeInstanceResponse | null>(null);
+
+  const duplicateExpense = useCallback((expense: ExpenseResponse) => {
+    setScanFile(null);
+    setExpenseCopy(expense);
+    setExpenseKind('expense');
+  }, []);
+  const duplicateIncome = useCallback((income: IncomeInstanceResponse) => {
+    setIncomeCopy(income);
+    setIncomeKind('extra');
+  }, []);
+
   const openMatrix = useCallback(() => {
+    setExpenseCopy(null);
+    setIncomeCopy(null);
     setExpenseKind(null);
     setScanFile(null);
     setIncomeKind(null);
@@ -68,9 +86,11 @@ export function PersonalAddLauncher({ ledger, year, month, categories, refetch }
   }, [pickAny, openScan, t]);
 
   useEffect(() => {
-    registerPersonalActions({ openMatrix, pick, scanWithCamera: pickCamera });
+    registerPersonalActions({
+      openMatrix, pick, duplicateExpense, duplicateIncome, scanWithCamera: pickCamera,
+    });
     return () => registerPersonalActions(null);
-  }, [registerPersonalActions, openMatrix, pick, pickCamera]);
+  }, [registerPersonalActions, openMatrix, pick, duplicateExpense, duplicateIncome, pickCamera]);
 
   const handleSaved = () => {
     refetch();
@@ -78,11 +98,7 @@ export function PersonalAddLauncher({ ledger, year, month, categories, refetch }
   };
 
   /* "Cambiar" cierra la hoja y devuelve a la matriz, sin perder de vista dónde estás. */
-  const backToMatrix = () => {
-    setExpenseKind(null);
-    setIncomeKind(null);
-    setMatrixOpen(true);
-  };
+  const backToMatrix = openMatrix;
 
   return (
     <>
@@ -96,8 +112,9 @@ export function PersonalAddLauncher({ ledger, year, month, categories, refetch }
       {expenseKind && (
         <PersonalExpenseSheet
           open
-          onOpenChange={open => { if (!open) { setExpenseKind(null); setScanFile(null); } }}
+          onOpenChange={open => { if (!open) { setExpenseKind(null); setExpenseCopy(null); setScanFile(null); } }}
           initialKind={expenseKind}
+          duplicateFrom={expenseCopy}
           scanFile={scanFile}
           year={year}
           month={month}
@@ -111,8 +128,9 @@ export function PersonalAddLauncher({ ledger, year, month, categories, refetch }
       {incomeKind && (
         <PersonalIncomeSheet
           open
-          onOpenChange={open => { if (!open) setIncomeKind(null); }}
+          onOpenChange={open => { if (!open) { setIncomeKind(null); setIncomeCopy(null); } }}
           initialKind={incomeKind}
+          duplicateFrom={incomeCopy}
           year={year}
           month={month}
           existingIncomes={ledger?.incomes ?? []}

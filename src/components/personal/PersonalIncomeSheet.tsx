@@ -10,8 +10,8 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import { AmountInput } from '@/components/expenses/AmountInput';
 import { ContextCard, ContextRow } from '@/components/expenses/ContextRows';
 import { PickerOverlay, StartMonthPicker } from '@/components/expenses/ContextPickers';
-import { formatCurrency, parseKeypadAmount } from '@/utils/format';
-import { createRecurringIncome, createVariableIncome } from '@/api/personal';
+import { formatCurrency, formatKeypadAmount, parseKeypadAmount } from '@/utils/format';
+import { createRecurringIncome, createVariableIncome, listVariableIncomes } from '@/api/personal';
 import type { IncomeInstanceResponse } from '@/types/expense';
 
 /** Un extra que entró una vez, o el sueldo que entra todos los meses. */
@@ -26,6 +26,8 @@ interface PersonalIncomeSheetProps {
   existingIncomes: IncomeInstanceResponse[];
   /** Lo que te queda hoy, para decir en cuánto quedaría con esto cargado. */
   currentBalance: number;
+  /** Un ingreso que se duplica: la hoja abre con sus datos, apuntada al mes actual. */
+  duplicateFrom?: IncomeInstanceResponse | null;
   onBack: () => void;
   onSaved: () => void;
 }
@@ -42,7 +44,7 @@ interface PersonalIncomeSheetProps {
  */
 export function PersonalIncomeSheet({
   open, onOpenChange, initialKind, year, month, existingIncomes,
-  currentBalance, onBack, onSaved,
+  currentBalance, duplicateFrom = null, onBack, onSaved,
 }: PersonalIncomeSheetProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -72,9 +74,24 @@ export function PersonalIncomeSheet({
     setPickerOpen(false);
     setDuplicate(null);
     setError('');
-  }, [open, initialKind, year, month]);
+    if (duplicateFrom) {
+      const today = new Date();
+      setAmountText(formatKeypadAmount(duplicateFrom.amount));
+      setLabel(duplicateFrom.label);
+      setCurrency(duplicateFrom.currency === 'USD' ? 'USD' : 'ARS');
+      setStartYear(today.getFullYear());
+      setStartMonth(today.getMonth() + 1);
+    }
+  }, [open, initialKind, year, month, duplicateFrom]);
 
   const amount = parseKeypadAmount(amountText);
+  /*
+    Un extra entra en el mes que se está mirando. Una copia, en cambio, elige su mes: lo común es
+    repetir en el actual algo que entró en otro.
+  */
+  const targetYear = duplicateFrom ? startYear : year;
+  const targetMonth = duplicateFrom ? startMonth : month;
+  const targetIsViewed = targetYear === year && targetMonth === month;
   const startLabel = `${months[startMonth - 1] ?? ''} ${startYear}`;
   // La fila lo muestra como título; la nota lo mete en una oración, y ahí va en minúscula.
   const startLabelInline = startLabel.toLocaleLowerCase();
@@ -85,24 +102,29 @@ export function PersonalIncomeSheet({
     if (amount <= 0) { setError(t('expenseForm.amountRequired')); return; }
     if (!label.trim()) { setError(t('personalAdd.nameRequired')); return; }
 
-    if (!skipDuplicateCheck) {
-      const clash = existingIncomes.find(
-        i => i.label.trim().toLocaleLowerCase() === label.trim().toLocaleLowerCase()
-          && Math.abs(i.amount - amount) < 0.01,
-      );
-      if (clash) { setDuplicate(clash); return; }
-    }
-
     setSaving(true);
     try {
+      if (!skipDuplicateCheck) {
+        const existing = kind === 'salary' || targetIsViewed
+          ? existingIncomes
+          : await listVariableIncomes(targetYear, targetMonth);
+        const clash = existing.find(
+          i => i.id !== duplicateFrom?.id
+            && i.label.trim().toLocaleLowerCase() === label.trim().toLocaleLowerCase()
+            && Math.abs(i.amount - amount) < 0.01,
+        );
+        if (clash) { setDuplicate(clash); return; }
+      }
       if (kind === 'salary') {
         await createRecurringIncome({
           label: label.trim(), amount, startYear, startMonth, currency,
         });
       } else {
-        await createVariableIncome({ year, month, label: label.trim(), amount, currency });
+        await createVariableIncome({
+          year: targetYear, month: targetMonth, label: label.trim(), amount, currency,
+        });
       }
-      toast.success(t('toasts.expenseAdded'));
+      toast.success(t('toasts.incomeAdded'));
       onOpenChange(false);
       onSaved();
     } catch (err) {
@@ -126,7 +148,7 @@ export function PersonalIncomeSheet({
               <X className="h-4 w-4" />
             </button>
             <DialogTitle className="text-[13px] font-bold text-foreground">
-              {t('personalAdd.incomeTitle')}
+              {t(duplicateFrom ? 'personalAdd.duplicateIncomeTitle' : 'personalAdd.incomeTitle')}
             </DialogTitle>
           </div>
           <button
@@ -199,8 +221,15 @@ export function PersonalIncomeSheet({
             </>
           )}
 
+          {/* ── En qué mes entra la copia ─────────────────────────────────────────── */}
+          {kind === 'extra' && duplicateFrom && (
+            <ContextCard className="mt-3">
+              <ContextRow label={t('incomeDetail.month')} value={startLabel} onClick={() => setPickerOpen(true)} />
+            </ContextCard>
+          )}
+
           {/* ── La consecuencia, que es para lo que se carga esto ──────────────────── */}
-          {amount > 0 && (
+          {amount > 0 && (kind === 'salary' || targetIsViewed) && (
             <p className="mt-3 rounded-card border border-positive-wash-line bg-positive-wash px-3.5 py-3 text-[11.5px] font-medium leading-[1.5] text-positive">
               {t('personalAdd.incomeConsequence', {
                 month: monthLabel,
@@ -220,7 +249,7 @@ export function PersonalIncomeSheet({
                   type="button"
                   onClick={() => {
                     onOpenChange(false);
-                    navigate(`/personal/incomes?year=${year}&month=${month}`);
+                    navigate(`/personal/incomes?year=${targetYear}&month=${targetMonth}`);
                   }}
                   className="h-9 flex-1 cursor-pointer rounded-pill bg-primary text-[12px] font-bold text-primary-foreground transition-opacity hover:opacity-90"
                 >
@@ -259,11 +288,11 @@ export function PersonalIncomeSheet({
         </div>
 
         {pickerOpen && (
-          <PickerOverlay title={t('personalAdd.chooseStart')} onClose={() => setPickerOpen(false)}>
+          <PickerOverlay title={t(kind === 'salary' ? 'personalAdd.chooseStart' : 'monthPager.pick')} onClose={() => setPickerOpen(false)}>
             <StartMonthPicker
               year={startYear}
               month={startMonth}
-              onChange={(y, m) => { setStartYear(y); setStartMonth(m); }}
+              onChange={(y, m) => { setStartYear(y); setStartMonth(m); setDuplicate(null); }}
             />
           </PickerOverlay>
         )}

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Repeat, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -13,6 +13,8 @@ import { FALLBACK_EMOJI } from '@/components/search/SearchResultRow';
 import { avatarBg, initials } from '@/utils/avatar';
 import { computeSplit, netOf, shareOf, soleOwnerOf } from '@/utils/split';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { Cell, DarkBox, DetailAction } from '@/components/ui/DetailSheet';
+import { canDuplicateExpense } from '@/utils/duplicate';
 import type { ExpenseResponse, Member } from '@/types/expense';
 import { baseDescription } from '@/utils/search';
 
@@ -33,6 +35,8 @@ interface ExpenseDetailDialogProps {
   onOpenChange: (open: boolean) => void;
   onEdit: (expense: ExpenseResponse) => void;
   onDelete: (expense: ExpenseResponse) => void;
+  /** Abre el alta con los datos de este gasto. Sin él no se ofrece "Duplicar". */
+  onDuplicate?: (expense: ExpenseResponse) => void;
   hideSplitBadge?: boolean;
   /** Emoji ya resuelto por quien abre el detalle (ExpenseRow): evita volver a pedir las categorías. */
   categoryEmoji?: string;
@@ -62,49 +66,8 @@ function memberName(members: Member[], id: number) {
   return members.find(m => m.id === id)?.name ?? 'Unknown';
 }
 
-/**
- * Fila de dato dentro de la tarjeta de datos: etiqueta a la izquierda, valor firme a la
- * derecha (ADDENDUM-violeta.md §6). Nunca pares label-valor en prosa.
- */
-function Cell({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex items-baseline justify-between gap-3 border-b border-line-soft py-[11px] last:border-b-0">
-      <p className="shrink-0 text-[12px] font-medium text-muted-1">{label}</p>
-      <p className="min-w-0 truncate text-right text-[12.5px] font-bold tabular-nums text-foreground">{value}</p>
-    </div>
-  );
-}
-
-/** Caja de cifra del bloque oscuro. */
-function DarkBox({
-  label, value, tone = 'neutral',
-}: { label: string; value: string; tone?: 'neutral' | 'positive' | 'negative' }) {
-  return (
-    <div
-      className={cn(
-        'min-w-0 flex-1 rounded-[14px] px-3.5 py-3',
-        tone === 'neutral' && 'bg-white/[0.07]',
-        tone === 'positive' && 'bg-positive-on-dark/[0.14]',
-        tone === 'negative' && 'bg-negative-on-dark/[0.16]',
-      )}
-    >
-      <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-muted-on-dark">{label}</p>
-      <p
-        className={cn(
-          'mt-1 truncate text-[21px] font-bold leading-none tracking-[-0.03em] tabular-nums',
-          tone === 'neutral' && 'text-paper',
-          tone === 'positive' && 'text-positive-on-dark',
-          tone === 'negative' && 'text-negative-on-dark',
-        )}
-      >
-        {value}
-      </p>
-    </div>
-  );
-}
-
 export function ExpenseDetailDialog({
-  expense, members, isSettled, open, onOpenChange, onEdit, onDelete,
+  expense, members, isSettled, open, onOpenChange, onEdit, onDelete, onDuplicate,
   hideSplitBadge = false, hideActions = false, readOnly = false,
   groupId, groupName, isOneTimeGroup = false, categoryEmoji,
   onRecurringDelete, onRecurringEdit,
@@ -196,6 +159,11 @@ export function ExpenseDetailDialog({
     else onEdit(expense);
   };
 
+  const handleDuplicate = () => {
+    onOpenChange(false);
+    onDuplicate?.(expense);
+  };
+
   const handleDelete = () => {
     if (!canEdit) return;
     onOpenChange(false);
@@ -225,7 +193,14 @@ export function ExpenseDetailDialog({
     return `/groups/${groupId}?${params}`;
   })();
 
-  const showActions = !isSettled && !hideActions && !readOnly;
+  const canChange = !isSettled && !hideActions && !readOnly;
+  /*
+    Duplicar no toca este gasto sino que carga otro con fecha de hoy, así que también vale desde
+    un mes saldado: repetir algo del mes pasado es lo más común. Un evento cerrado no tiene otro
+    mes adonde ir.
+  */
+  const showDuplicate = onDuplicate != null && !hideActions && !readOnly
+    && !(isSettled && isOneTimeGroup) && canDuplicateExpense(expense);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -420,40 +395,29 @@ export function ExpenseDetailDialog({
             </div>
           )}
 
-          {/* Acciones — dos botones de igual ancho */}
-          {showActions && (
+          {/* Acciones — botones de igual ancho */}
+          {(canChange || showDuplicate) && (
             <div className="space-y-2">
               <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={handleEdit}
-                  disabled={!canEdit}
-                  className={cn(
-                    'h-11 flex-1 rounded-[12px] text-[13px] font-bold transition-colors',
-                    canEdit
-                      ? 'cursor-pointer bg-primary text-primary-foreground hover:bg-primary/90'
-                      : 'cursor-default bg-surface-sunken text-muted-3',
-                  )}
-                >
-                  {t('common.edit')}
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDelete}
-                  disabled={!canEdit}
-                  className={cn(
-                    'h-11 flex-1 rounded-[12px] border text-[13px] font-bold transition-colors',
-                    canEdit
-                      ? 'cursor-pointer border-negative-wash-line bg-negative-wash text-negative hover:bg-negative-wash/70'
-                      : 'cursor-default border-transparent bg-surface-sunken text-muted-3',
-                  )}
-                >
-                  {t('expenseDetail.delete')}
-                </button>
+                {canChange && (
+                  <DetailAction tone="primary" onClick={handleEdit} disabled={!canEdit}>
+                    {t('common.edit')}
+                  </DetailAction>
+                )}
+                {showDuplicate && (
+                  <DetailAction tone="neutral" onClick={handleDuplicate}>
+                    {t('common.duplicate')}
+                  </DetailAction>
+                )}
+                {canChange && (
+                  <DetailAction tone="danger" onClick={handleDelete} disabled={!canEdit}>
+                    {t('expenseDetail.delete')}
+                  </DetailAction>
+                )}
               </div>
 
               {/* La regla se explica en palabras, no con un botón gris y un `title` (principio 4) */}
-              {!canEdit && (
+              {canChange && !canEdit && (
                 <p className="flex items-start gap-1.5 text-[11px] font-medium leading-[1.45] text-muted-1">
                   <AlertCircle className="mt-px h-3 w-3 shrink-0 text-muted-2" aria-hidden="true" />
                   <span>

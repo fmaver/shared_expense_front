@@ -19,6 +19,7 @@ import { ExpenseDetailDialog } from '@/components/expenses/ExpenseDetailDialog';
 import { AddExpenseDialog } from '@/components/expenses/AddExpenseDialog';
 import { ViewAllLink } from './ViewAllLink';
 import { ShowMoreButton } from './ShowMoreButton';
+import { withoutParam } from '@/utils/url';
 import { useProgressiveReveal } from '@/hooks/useProgressiveReveal';
 import {
   updateRecurringPersonalExpense,
@@ -63,20 +64,28 @@ export function PersonalExpensesSection({ ledger, year, month, refetch, categori
 
   /*
     La búsqueda linkea a un gasto (`?expense=:id`) o a un fijo del mes (`?recurring=:instanceId`):
-    se abre su detalle, igual que el deep link del grupo. El fijo se abre una sola vez por id, para
-    que cerrarlo no lo vuelva a abrir con cada refetch del ledger.
+    se abre su detalle, igual que el deep link del grupo, y el parámetro se saca de la URL. Si
+    quedara, cada refetch del ledger (guardar, duplicar, borrar) muestra el esqueleto, remonta esta
+    sección y lo abriría otra vez.
   */
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const deepLinkedExpenseId = Number(searchParams.get('expense')) || null;
   const deepLinkedRecurringId = Number(searchParams.get('recurring')) || null;
   const openedRecurringId = useRef<number | null>(null);
   useEffect(() => {
-    if (deepLinkedRecurringId === null || openedRecurringId.current === deepLinkedRecurringId) return;
+    if (deepLinkedRecurringId === null) { openedRecurringId.current = null; return; }
+    if (openedRecurringId.current === deepLinkedRecurringId) return;
     const instance = (ledger.recurringPersonalExpenses ?? []).find(i => i.id === deepLinkedRecurringId);
     if (!instance) return;
     openedRecurringId.current = deepLinkedRecurringId;
     setSelectedRecurringInstance(instance);
-  }, [deepLinkedRecurringId, ledger]);
+    setSearchParams(prev => withoutParam(prev, 'recurring'), { replace: true });
+  }, [deepLinkedRecurringId, ledger, setSearchParams]);
+  // La fila ya se abrió sola al montar (`autoOpenDetail`): los efectos de los hijos corren antes.
+  useEffect(() => {
+    if (deepLinkedExpenseId === null || !ledger.personalExpenses.some(e => e.id === deepLinkedExpenseId)) return;
+    setSearchParams(prev => withoutParam(prev, 'expense'), { replace: true });
+  }, [deepLinkedExpenseId, ledger, setSearchParams]);
 
   // Confirmation dialog state — replaces window.confirm()
   const [confirm, setConfirm] = useState<{ title: string; description?: string; confirmLabel?: string; destructive?: boolean; onConfirm: () => void } | null>(null);
@@ -290,6 +299,7 @@ export function PersonalExpensesSection({ ledger, year, month, refetch, categori
                 /* En la lista personal pagás siempre vos: el lugar del avatar lo ocupa la categoría. */
                 variant="category"
                 onEdit={e => setEditingExpense(e)}
+                onDuplicate={e => personalActions?.duplicateExpense(e)}
                 onDelete={e => {
                   const id = e.parentExpenseId ?? e.id;
                   setConfirm({

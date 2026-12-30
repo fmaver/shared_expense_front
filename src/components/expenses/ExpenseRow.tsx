@@ -53,6 +53,7 @@ interface ExpenseRowProps {
   isSettled: boolean;
   onEdit: (expense: ExpenseResponse) => void;
   onDelete: (expense: ExpenseResponse) => void;
+  onDuplicate?: (expense: ExpenseResponse) => void;
   highlight?: boolean;
   hideSplitBadge?: boolean;
   hideActions?: boolean;
@@ -82,7 +83,7 @@ function memberName(members: Member[], id: number) {
 }
 
 export function ExpenseRow({
-  expense, members, isSettled, onEdit, onDelete,
+  expense, members, isSettled, onEdit, onDelete, onDuplicate,
   highlight = false, hideSplitBadge = false, hideActions = false, readOnly = false,
   groupId, groupName, isOneTimeGroup = false, viewedYear, viewedMonth,
   variant = 'payer', autoOpenDetail = false,
@@ -264,6 +265,7 @@ export function ExpenseRow({
         onOpenChange={setDetailOpen}
         onEdit={onEdit}
         onDelete={onDelete}
+        onDuplicate={onDuplicate}
         hideSplitBadge={hideSplitBadge}
         hideActions={hideActions}
         readOnly={readOnly}
