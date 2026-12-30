@@ -281,7 +281,9 @@ components instead of re-styling:
 | `AmountInput` | `components/expenses/AmountInput.tsx` | The big amount: a real `<input inputMode="decimal">` (the custom keypad is gone) |
 | `useScanPicker`, `useReceiptScan`, `ScanReview` | `components/expenses/`, `hooks/` | Receipt scan from the "+": native file input, draft review with "de la foto" pills |
 
-Search = `SearchOverlay` (mounted in `AppShell`, opened via `useSearch().openSearch`), which
+Search = `SearchOverlay` (mounted in `AppShell`, opened via `useSearch().openSearch`; finds expenses,
+personal fixed expenses and incomes — `kind: income`, green "+", own "Ingresos" chip, opens
+`/personal/incomes?…&income=<id>`), which
 calls `GET /search/expenses`; month search = `matchesQuery` in `ExpenseListHeader`. Receipts
 still have no backend and sit behind `FEATURE_RECEIPTS` (`src/config/features.ts`, off unless
 `VITE_FEATURE_RECEIPTS=true`).

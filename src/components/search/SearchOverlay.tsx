@@ -7,7 +7,7 @@ import { useSearch } from '@/contexts/SearchContext';
 import { useCategories } from '@/hooks/useCategories';
 import { useExpenseSearch } from '@/hooks/useExpenseSearch';
 import { getMyGroups } from '@/api/groups';
-import { SearchResultRow } from '@/components/search/SearchResultRow';
+import { INCOME_EMOJI, SearchResultRow } from '@/components/search/SearchResultRow';
 import { PurchaseRow } from '@/components/search/PurchaseRow';
 import { RecurringRow } from '@/components/search/RecurringRow';
 import { GroupChip } from '@/components/search/GroupChip';
@@ -16,8 +16,8 @@ import { formatDayMonthYear } from '@/utils/format';
 import { groupPurchases, type Purchase } from '@/utils/search';
 import type { ExpenseSearchResult, Group } from '@/types/expense';
 
-/** Filtro de la búsqueda general: todo, lo personal, o un grupo por id. */
-type Filter = 'all' | 'personal' | number;
+/** Filtro de la búsqueda general: todo, los gastos personales, los ingresos, o un grupo por id. */
+type Filter = 'all' | 'personal' | 'incomes' | number;
 
 /** El día de una compra: su fecha, o el 1° del período para los fijos personales (sin fecha). */
 function purchaseDay(p: Purchase): string {
@@ -27,7 +27,9 @@ function purchaseDay(p: Purchase): string {
 
 function matchesFilter(p: Purchase, filter: Filter): boolean {
   if (filter === 'all') return true;
-  if (filter === 'personal') return p.first.groupType === 'personal';
+  if (filter === 'incomes') return p.first.kind === 'income';
+  // Los ingresos también son del grupo personal, pero tienen su propio chip.
+  if (filter === 'personal') return p.first.groupType === 'personal' && p.first.kind !== 'income';
   return p.first.groupId === filter;
 }
 
@@ -93,7 +95,8 @@ export function SearchOverlay() {
 
   /* Filtros de la búsqueda general: sólo los grupos que tienen algo. Cuentan compras. */
   const filterChips = useMemo(() => {
-    const personal = purchases.filter(p => p.first.groupType === 'personal').length;
+    const incomes = purchases.filter(p => matchesFilter(p, 'incomes')).length;
+    const personal = purchases.filter(p => matchesFilter(p, 'personal')).length;
     const byGroup = new Map<number, { groupId: number; name: string; count: number }>();
     for (const p of purchases) {
       if (p.first.groupType === 'personal') continue;
@@ -101,7 +104,7 @@ export function SearchOverlay() {
       if (entry) entry.count += 1;
       else byGroup.set(p.first.groupId, { groupId: p.first.groupId, name: p.first.groupName, count: 1 });
     }
-    return { total: purchases.length, personal, groups: [...byGroup.values()] };
+    return { total: purchases.length, personal, incomes, groups: [...byGroup.values()] };
   }, [purchases]);
 
   // Un texto nuevo que deja al grupo filtrado sin resultados vuelve a "Todo".
@@ -131,7 +134,11 @@ export function SearchOverlay() {
 
   const select = (r: ExpenseSearchResult) => {
     closeSearch();
-    if (r.groupType === 'personal') {
+    if (r.kind === 'income') {
+      // Los ingresos viven en /personal/incomes; ahí `income` abre su detalle.
+      navigate(`/personal/incomes?year=${r.periodYear}&month=${r.periodMonth}&income=${r.id}`);
+    }
+    else if (r.groupType === 'personal') {
       // La lista personal vive en /personal/expenses; ahí el link abre el detalle del gasto o del fijo.
       const param = r.kind === 'recurring_personal' ? 'recurring' : 'expense';
       navigate(`/personal/expenses?year=${r.periodYear}&month=${r.periodMonth}&${param}=${r.id}`);
@@ -213,6 +220,9 @@ export function SearchOverlay() {
             <FilterChip label={t('search.filterAll')} count={filterChips.total} more={hasMore} active={filter === 'all'} tabIndex={tab} onClick={() => setFilter('all')} />
             {filterChips.personal > 0 && (
               <FilterChip label={t('search.personal')} count={filterChips.personal} more={hasMore} active={filter === 'personal'} tabIndex={tab} onClick={() => setFilter('personal')} />
+            )}
+            {filterChips.incomes > 0 && (
+              <FilterChip label={t('search.incomes')} count={filterChips.incomes} more={hasMore} active={filter === 'incomes'} tabIndex={tab} onClick={() => setFilter('incomes')} />
             )}
             {filterChips.groups.map(g => (
               <FilterChip key={g.groupId} label={g.name} count={g.count} more={hasMore} active={filter === g.groupId} tabIndex={tab} onClick={() => setFilter(g.groupId)} />
@@ -304,7 +314,9 @@ export function SearchOverlay() {
               <div className="overflow-hidden rounded-[16px] border border-line bg-surface">
                 {day.items.map(p => {
                   const archived = archivedIds.has(p.first.groupId);
-                  const emoji = categories.find(c => c.name === p.first.category)?.emoji;
+                  const emoji = p.first.kind === 'income'
+                    ? INCOME_EMOJI
+                    : categories.find(c => c.name === p.first.category)?.emoji;
                   // Un recurrente con un solo mes encontrado se ve como un gasto común.
                   if (p.kind === 'recurring' && p.items.length > 1) {
                     return (
