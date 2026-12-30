@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AlertCircle, Repeat, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
-  capitalize, firstInstallmentDate, formatWeekdayDayMonth,
+  capitalize, firstInstallmentMonth, formatWeekdayDayMonth,
 } from '@/utils/format';
 import { useTranslation } from 'react-i18next';
 import { useCurrency } from '@/contexts/CurrencyContext';
@@ -70,6 +70,7 @@ export function ExpenseDetailDialog({
   expense, members, isSettled, open, onOpenChange, onEdit, onDelete, onDuplicate,
   hideSplitBadge = false, hideActions = false, readOnly = false,
   groupId, groupName, isOneTimeGroup = false, categoryEmoji,
+  viewedYear, viewedMonth,
   onRecurringDelete, onRecurringEdit,
 }: ExpenseDetailDialogProps) {
   const { t } = useTranslation();
@@ -181,12 +182,12 @@ export function ExpenseDetailDialog({
    * año y el mes calculados, y el id del gasto padre para que su detalle se abra solo.
    */
   const firstInstallmentHref = (() => {
-    if (canEdit || groupId == null) return null;
+    if (canEdit || groupId == null || viewedYear == null || viewedMonth == null) return null;
     const target = expense.parentExpenseId ?? expense.id;
-    const date = firstInstallmentDate(expense.date, expense.installmentNo);
+    const first = firstInstallmentMonth(viewedYear, viewedMonth, expense.installmentNo);
     const params = new URLSearchParams({
-      year: String(date.getFullYear()),
-      month: String(date.getMonth() + 1),
+      year: String(first.year),
+      month: String(first.month),
       expense: String(target),
       highlight: String(target),
     });

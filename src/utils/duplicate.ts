@@ -1,4 +1,3 @@
-import { baseDescription } from '@/utils/search';
 import type { ExpenseResponse, Member, SplitStrategy } from '@/types/expense';
 
 /**
@@ -18,26 +17,15 @@ export function canDuplicateExpense(expense: ExpenseResponse): boolean {
   return expense.recurringTemplateId == null && !INTERNAL_CATEGORIES.has(expense.category);
 }
 
-/**
- * Si dos filas son la misma compra. Las cuotas se comparan por sus datos y no por
- * `parentExpenseId`: las listas del mes lo devuelven vacío.
- */
-function samePurchase(a: ExpenseResponse, b: ExpenseResponse): boolean {
-  if (a.id === b.id) return true;
-  return a.paymentType === 'credit' && b.paymentType === 'credit'
-    && a.installments > 1 && a.installments === b.installments
-    && a.installmentNo !== b.installmentNo
-    && a.date === b.date
-    && Math.abs(a.amount - b.amount) < 0.01
-    && baseDescription(a.description) === baseDescription(b.description);
-}
+/** La compra a la que pertenece una fila: las cuotas comparten la de la primera. */
+const purchaseId = (e: ExpenseResponse) => e.parentExpenseId ?? e.id;
 
 /**
  * Los parecidos que vale la pena avisar al guardar una copia. El original siempre se parece a
  * su copia y quien tocó "Duplicar" ya lo sabe; cualquier otro sí se avisa.
  */
 export function similarExceptSource(similar: ExpenseResponse[], source: ExpenseResponse | null): ExpenseResponse[] {
-  return source ? similar.filter(e => !samePurchase(e, source)) : similar;
+  return source ? similar.filter(e => purchaseId(e) !== purchaseId(source)) : similar;
 }
 
 /**
