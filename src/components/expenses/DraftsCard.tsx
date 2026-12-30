@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { useDrafts } from '@/hooks/useDrafts';
-import { relativeAge } from '@/utils/format';
+import { draftDateLabel } from '@/utils/draftDate';
 
 /**
  * "N gastos para revisar" — arriba del inicio mientras haya borradores de la carga rápida.
@@ -11,14 +11,14 @@ import { relativeAge } from '@/utils/format';
  * nada: no hay un lugar vacío que diga "no tenés borradores".
  */
 export function DraftsCard({ className }: { className?: string }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const { drafts } = useDrafts();
 
   if (drafts.length === 0) return null;
 
   const oldest = drafts.reduce((a, b) => (a.createdAt <= b.createdAt ? a : b));
-  const age = relativeAge(oldest.createdAt, i18n.language);
+  const date = draftDateLabel(oldest, t);
 
   return (
     <div className={cn('flex items-center gap-3 rounded-card border border-brand-wash-line bg-brand-wash p-4', className)}>
@@ -27,7 +27,7 @@ export function DraftsCard({ className }: { className?: string }) {
           {t('drafts.cardTitle', { count: drafts.length })}
         </p>
         <p className="mt-0.5 truncate text-[11.5px] font-medium text-brand-ink/75">
-          {t(drafts.length === 1 ? 'drafts.cardAgeSingle' : 'drafts.cardAgeOldest', { age })}
+          {drafts.length === 1 ? date : t('drafts.cardOldest', { date: date.charAt(0).toLowerCase() + date.slice(1) })}
         </p>
       </div>
       <button

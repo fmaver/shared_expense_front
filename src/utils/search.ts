@@ -2,7 +2,7 @@
   Espejo de service_layer/search_query.py: mismas palabras, mismos acentos, mismo monto. La lupa
   del mes filtra en el cliente con esto y la general le pregunta al backend; tienen que coincidir.
 */
-import type { ExpenseSearchResult } from '@/types/expense';
+import type { ExpenseResponse, ExpenseSearchResult } from '@/types/expense';
 
 const ACCENTS_FROM = 'áàâäéèêëíìîïóòôöúùûüñç';
 const ACCENTS_TO = 'aaaaeeeeiiiioooouuuunc';
@@ -53,7 +53,20 @@ function namesMovement(term: string, category: string): boolean {
   return term.length >= 4 && (MOVEMENTS[category]?.words.some(w => w.startsWith(term)) ?? false);
 }
 
-/** ¿Coincide un gasto? `fields` son los textos donde buscar (descripción, pagador). */
+/**
+ * Quiénes recibieron la plata de un préstamo o de un pago al saldar: sólo lo dice la división. En
+ * un gasto común no aplica — participar no es recibir, y buscar un nombre traería todo.
+ */
+export function receiverIds(expense: Pick<ExpenseResponse, 'category' | 'payerId' | 'splitStrategy'>): number[] {
+  const { category, payerId, splitStrategy: split } = expense;
+  if (!(category in MOVEMENTS) || split.type === 'equal') return [];
+  const parts = split.type === 'exact' ? split.amounts : split.percentages;
+  return Object.entries(parts ?? {})
+    .filter(([id, part]) => part > 0 && Number(id) !== payerId)
+    .map(([id]) => Number(id));
+}
+
+/** ¿Coincide un gasto? `fields` son los textos donde buscar (descripción, pagador, quien recibió). */
 export function matchesQuery(fields: string[], amount: number, q: ParsedQuery, category = ''): boolean {
   const haystack = fields.map(normalize);
   const byText = q.terms.every(term => haystack.some(f => f.includes(term)) || namesMovement(term, category));

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useCurrentMember } from '@/hooks/useCurrentMember';
-import { parseQuery, matchesQuery } from '@/utils/search';
+import { parseQuery, matchesQuery, receiverIds } from '@/utils/search';
 import type { ExpenseResponse, Member } from '@/types/expense';
 
 type SortField = 'date' | 'description' | 'amount' | 'category' | 'payer' | 'paymentType' | 'splitStrategy';
@@ -80,7 +80,8 @@ export function ExpenseListHeader({
     const filtered = expenses.filter(e => {
       if (filters.has('mine') && currentMember && e.payerId !== currentMember.id) return false;
       if (parsed) {
-        if (!matchesQuery([e.description, memberName(e.payerId)], e.amount, parsed, e.category)) return false;
+        const fields = [e.description, ...[e.payerId, ...receiverIds(e)].map(memberName)];
+        if (!matchesQuery(fields, e.amount, parsed, e.category)) return false;
       }
       return true;
     });

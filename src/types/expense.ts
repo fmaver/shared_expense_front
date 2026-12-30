@@ -357,6 +357,8 @@ export interface ExpenseSearchResult {
   groupType: GroupType;
   payerId: number | null;
   payerName: string;
+  /** Quién recibió la plata, en un préstamo o un pago al saldar. */
+  receiverName?: string | null;
   installmentNo: number;
   installments: number;
   periodYear: number;
