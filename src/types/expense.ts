@@ -190,6 +190,8 @@ export interface IncomeInstanceResponse {
   year: number;
   month: number;
   source: 'recurring' | 'variable';
+  /** El día en que entró ("YYYY-MM-DD"). Los recurrentes no tienen; en un puntual, null = no se sabe. */
+  incomeDate?: string | null;
   recurringIncomeId?: number | null;
   label: string;
   amount: number;
@@ -257,6 +259,7 @@ export interface RecurringIncomeUpdate {
 }
 
 export interface VariableIncomeCreate {
+  incomeDate: string;
   year: number;
   month: number;
   label: string;
@@ -265,6 +268,8 @@ export interface VariableIncomeCreate {
 }
 
 export interface VariableIncomeUpdate {
+  /** Lo pasa al mes de ese día. */
+  incomeDate?: string;
   label?: string;
   amount?: number;
   currency?: string;

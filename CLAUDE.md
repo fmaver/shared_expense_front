@@ -281,6 +281,11 @@ components instead of re-styling:
 | `AmountInput` | `components/expenses/AmountInput.tsx` | The big amount: a real `<input inputMode="decimal">` (the custom keypad is gone) |
 | `useScanPicker`, `useReceiptScan`, `ScanReview` | `components/expenses/`, `hooks/` | Receipt scan from the "+": native file input, draft review with "de la foto" pills |
 
+Incomes mirror the expense list: `/personal/incomes` groups by "Cada mes" (recurring), one block per
+day (`incomeDate`) and "Sin fecha" (old one-offs with no known day). The add sheet asks for the date and
+checks `GET /personal/income/similar` before saving. The search shortcut is drawn by `SearchShortcut`
+(⌘K on Apple, Ctrl K elsewhere) — never hardcode "⌘K".
+
 Search = `SearchOverlay` (mounted in `AppShell`, opened via `useSearch().openSearch`; finds expenses,
 personal fixed expenses and incomes — `kind: income`, green "+", own "Ingresos" chip, opens
 `/personal/incomes?…&income=<id>`), which

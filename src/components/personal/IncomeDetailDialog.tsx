@@ -5,56 +5,75 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui
 import { Cell, DarkBox, DetailAction } from '@/components/ui/DetailSheet';
 import { Input } from '@/components/ui/input';
 import { CurrencyToggle } from '@/components/ui/CurrencyToggle';
-import { capitalize, formatCurrency } from '@/utils/format';
+import { capitalize, formatCurrency, formatDayMonthYear } from '@/utils/format';
 import { toArs } from '@/utils/ledgerMoney';
 import type { IncomeInstanceResponse } from '@/types/expense';
+
+export interface IncomeChanges {
+  label: string;
+  amount: number;
+  currency: 'ARS' | 'USD';
+  /** Sólo en un puntual, y sólo si tiene fecha. */
+  incomeDate?: string;
+}
 
 interface IncomeDetailDialogProps {
   income: IncomeInstanceResponse | null;
   open: boolean;
+  /** Abre directo en edición (el lápiz de desktop). */
+  startInEdit?: boolean;
   onOpenChange: (open: boolean) => void;
   formatAmount: (amount: number, currency?: string) => string;
   /** La cotización con la que el mes pasa los dólares a pesos. */
   usdRate: number;
   /** Persist an edit; returns true on success so the dialog can leave edit mode. */
-  onSave: (income: IncomeInstanceResponse, label: string, amount: number, currency: 'ARS' | 'USD') => Promise<boolean>;
+  onSave: (income: IncomeInstanceResponse, changes: IncomeChanges) => Promise<boolean>;
   onDelete: (income: IncomeInstanceResponse) => void;
   onDuplicate: (income: IncomeInstanceResponse) => void;
 }
 
 /**
  * El detalle de un ingreso, armado como el de un gasto: la cifra en el bloque oscuro, los datos
- * en su tarjeta y las acciones al pie. No hay día para mostrar: un ingreso se guarda por mes.
+ * en su tarjeta y las acciones al pie. Un puntual muestra su día; un recurrente, o uno viejo sin
+ * día, su mes.
  */
 export function IncomeDetailDialog({
-  income, open, onOpenChange, formatAmount, usdRate, onSave, onDelete, onDuplicate,
+  income, open, startInEdit = false, onOpenChange, formatAmount, usdRate, onSave, onDelete, onDuplicate,
 }: IncomeDetailDialogProps) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
   const [label, setLabel] = useState('');
   const [amount, setAmount] = useState('');
   const [currency, setCurrency] = useState<'ARS' | 'USD'>('ARS');
+  const [date, setDate] = useState('');
   const [saving, setSaving] = useState(false);
 
   // Reset to view mode with fresh values whenever a different income is opened.
   useEffect(() => {
     if (income) {
-      setEditing(false);
+      setEditing(startInEdit);
       setLabel(income.label);
       setAmount(String(income.amount));
       setCurrency(income.currency === 'USD' ? 'USD' : 'ARS');
+      setDate(income.incomeDate ?? '');
     }
-  }, [income]);
+  }, [income, startInEdit]);
 
   if (!income) return null;
 
   const isRecurring = income.source === 'recurring';
   const months = t('months', { returnObjects: true }) as string[];
+  const monthsShort = t('monthsShort', { returnObjects: true }) as string[];
+
+  // Un ingreso con fecha no puede quedarse sin ella; uno viejo sin fecha puede seguir así.
+  const canSave = Boolean(label && amount && (date || !income.incomeDate));
 
   const handleSave = async () => {
-    if (!label || !amount) return;
+    if (!canSave) return;
     setSaving(true);
-    const ok = await onSave(income, label, parseFloat(amount), currency);
+    const ok = await onSave(income, {
+      label, amount: parseFloat(amount), currency, incomeDate: date || undefined,
+    });
     setSaving(false);
     if (ok) setEditing(false);
   };
@@ -120,10 +139,13 @@ export function IncomeDetailDialog({
                   />
                   <CurrencyToggle value={currency} onChange={setCurrency} />
                 </div>
+                {!isRecurring && (
+                  <Input type="date" value={date} onChange={e => setDate(e.target.value)} aria-label={t('expenseDetail.cellDate')} />
+                )}
               </div>
               <div className="flex gap-2">
                 <DetailAction tone="neutral" onClick={() => setEditing(false)}>{t('common.cancel')}</DetailAction>
-                <DetailAction tone="primary" onClick={handleSave} disabled={saving || !label || !amount}>
+                <DetailAction tone="primary" onClick={handleSave} disabled={saving || !canSave}>
                   {saving ? '…' : t('common.save')}
                 </DetailAction>
               </div>
@@ -131,7 +153,11 @@ export function IncomeDetailDialog({
           ) : (
             <>
               <div className="rounded-[16px] border border-line bg-surface px-4">
-                <Cell label={t('incomeDetail.month')} value={`${months[income.month - 1] ?? ''} ${income.year}`} />
+                {income.incomeDate ? (
+                  <Cell label={t('expenseDetail.cellDate')} value={formatDayMonthYear(income.incomeDate, monthsShort)} />
+                ) : (
+                  <Cell label={t('incomeDetail.month')} value={`${months[income.month - 1] ?? ''} ${income.year}`} />
+                )}
                 <Cell
                   label={t('expenseDetail.cellRepeats')}
                   value={isRecurring ? (

@@ -737,6 +737,7 @@
     "dated": "Con fecha",
     "bandLeft": "te quedan {{amount}}",
     "fixedHeading": "Cada mes",
+    "undatedHeading": "Sin fecha",
     "installmentShort": "cuota {{no}}/{{total}}"
   },
   "dueDates": {
@@ -1006,6 +1007,7 @@
     "duplicateDesc": "«{{description}}» del {{date}} tiene el mismo monto. Si igual es otro gasto, guardalo.",
     "duplicateFixedDesc": "Ya tenés un gasto fijo con ese nombre y ese monto. Si igual es otro, guardalo.",
     "duplicateIncomeDesc": "Ya cargaste «{{label}}» por ese monto este mes. Si igual es otro, guardalo.",
+    "duplicateIncomeDatedDesc": "«{{label}}» del {{date}} tiene el mismo monto. Si igual es otro ingreso, guardalo.",
     "duplicateSeeExisting": "Ver el que ya está",
     "duplicateSaveAnyway": "Guardar igual",
     "incomeTitle": "Ingreso",

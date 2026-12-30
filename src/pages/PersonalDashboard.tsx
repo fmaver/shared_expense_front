@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Trans, useTranslation } from 'react-i18next';
 import { useScroll } from '@/contexts/ScrollContext';
 import { useSearch } from '@/contexts/SearchContext';
+import { SearchShortcut } from '@/components/search/SearchShortcut';
 import { usePersonalLedger } from '@/hooks/usePersonalLedger';
 import { usePersonalTrend } from '@/hooks/usePersonalTrend';
 import { usePendingTransfers } from '@/hooks/usePendingTransfers';
@@ -147,7 +148,7 @@ export function PersonalDashboard() {
             >
               <Search className="h-4 w-4" aria-hidden="true" />
               {t('search.placeholderAll')}
-              <kbd className="rounded-[6px] bg-surface-sunken px-1.5 py-0.5 font-sans text-[10.5px] font-bold text-muted-1">⌘K</kbd>
+              <SearchShortcut className="rounded-[6px] bg-surface-sunken px-1.5 py-0.5 font-sans text-[10.5px] font-bold text-muted-1" />
             </button>
             {/* En mobile el avatar vive en la cápsula flotante; acá queda para desktop. */}
             <Link

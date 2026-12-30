@@ -2,19 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { TrendingUp, Plus, Pencil, Trash2 } from 'lucide-react';
+import { TrendingUp, Plus, Pencil, Trash2, Repeat } from 'lucide-react';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useFabActions } from '@/contexts/FabActionsContext';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
-import { CurrencyToggle } from '@/components/ui/CurrencyToggle';
-import { capitalize } from '@/utils/format';
+import { capitalize, formatDayHeading } from '@/utils/format';
 import { ledgerRate } from '@/utils/ledgerMoney';
 import { ViewAllLink } from './ViewAllLink';
 import { ShowMoreButton } from './ShowMoreButton';
-import { IncomeDetailDialog } from './IncomeDetailDialog';
+import { IncomeDetailDialog, type IncomeChanges } from './IncomeDetailDialog';
 import { useProgressiveReveal } from '@/hooks/useProgressiveReveal';
 import {
   updateRecurringIncome,
@@ -37,18 +35,18 @@ interface IncomesSectionProps {
 
 export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo }: IncomesSectionProps) {
   const { t } = useTranslation();
+  const monthsShort = t('monthsShort', { returnObjects: true }) as string[];
+  const weekdaysLong = t('weekdaysLong', { returnObjects: true }) as string[];
   const { displayMode, setDisplayMode, blueRate, formatAmount } = useCurrency();
   const { personalActions } = useFabActions();
 
-  // Income edit state (desktop inline editor)
-  const [editingIncomeId, setEditingIncomeId] = useState<number | null>(null);
-  const [editIncomeLabel, setEditIncomeLabel] = useState('');
-  const [editIncomeAmount, setEditIncomeAmount] = useState('');
-  const [editIncomeCurrency, setEditIncomeCurrency] = useState<'ARS' | 'USD'>('ARS');
-  const [savingEditIncome, setSavingEditIncome] = useState(false);
-
-  // Tap-to-open detail sheet (the mobile edit/delete entry point)
+  // The detail sheet; the desktop pencil opens it straight in edit mode
   const [detailIncome, setDetailIncome] = useState<IncomeInstanceResponse | null>(null);
+  const [startInEdit, setStartInEdit] = useState(false);
+  const openDetail = (income: IncomeInstanceResponse, edit = false) => {
+    setStartInEdit(edit);
+    setDetailIncome(income);
+  };
 
   /*
     La búsqueda linkea a un ingreso del mes (`?income=:instanceId`): se abre su detalle y el
@@ -67,6 +65,7 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
     const income = ledger.incomes.find(i => i.id === deepLinkedIncomeId);
     if (!income) return;
     openedIncomeId.current = deepLinkedIncomeId;
+    setStartInEdit(false);
     setDetailIncome(income);
     setSearchParams(prev => {
       const next = new URLSearchParams(prev);
@@ -78,19 +77,34 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
   // Confirmation dialog state — replaces window.confirm()
   const [confirm, setConfirm] = useState<{ title: string; description?: string; confirmLabel?: string; destructive?: boolean; onConfirm: () => void } | null>(null);
 
-  // Incomes carry no date — instance ids increase with creation order, so id desc = latest first
-  const sortedIncomes = [...ledger.incomes].sort((a, b) => b.id - a.id);
+  // Como en los gastos: primero lo de cada mes, después un bloque por día (el más nuevo arriba) y
+  // al final los puntuales viejos de los que no se sabe el día.
+  const recurring = ledger.incomes.filter(i => i.source === 'recurring');
+  const oneOffs = ledger.incomes
+    .filter(i => i.source !== 'recurring')
+    .sort((a, b) => (b.incomeDate ?? '').localeCompare(a.incomeDate ?? '') || b.id - a.id);
+  const sortedIncomes = [...recurring, ...oneOffs];
   const { visibleCount, hasMore, remaining, showAll } = useProgressiveReveal(limit, sortedIncomes.length);
-  const visibleIncomes = sortedIncomes.slice(0, visibleCount);
+  const blocks: { heading: string; incomes: IncomeInstanceResponse[] }[] = [];
+  for (const income of sortedIncomes.slice(0, visibleCount)) {
+    const heading = income.source === 'recurring'
+      ? t('personal.fixedHeading')
+      : income.incomeDate
+        ? formatDayHeading(income.incomeDate, monthsShort, weekdaysLong)
+        : t('personal.undatedHeading');
+    const last = blocks[blocks.length - 1];
+    if (last?.heading === heading) last.incomes.push(income);
+    else blocks.push({ heading, incomes: [income] });
+  }
 
-  // Shared save used by both the desktop inline editor and the detail sheet.
-  const saveIncome = async (income: IncomeInstanceResponse, label: string, amount: number, currency: 'ARS' | 'USD'): Promise<boolean> => {
+  const saveIncome = async (income: IncomeInstanceResponse, changes: IncomeChanges): Promise<boolean> => {
+    const { label, amount, currency, incomeDate } = changes;
     if (!label || !Number.isFinite(amount)) return false;
     try {
       if (income.source === 'recurring' && income.recurringIncomeId) {
         await updateRecurringIncome(income.recurringIncomeId, { label, amount, currency }, year, month);
       } else {
-        await updateVariableIncome(income.id, { label, amount, currency });
+        await updateVariableIncome(income.id, { label, amount, currency, incomeDate });
       }
       toast.success(t('toasts.incomeUpdated'));
       refetch();
@@ -99,13 +113,6 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
       toast.error(err instanceof Error ? err.message : 'Failed to update');
       return false;
     }
-  };
-
-  const handleSaveInlineEdit = async (income: IncomeInstanceResponse) => {
-    setSavingEditIncome(true);
-    const ok = await saveIncome(income, editIncomeLabel, parseFloat(editIncomeAmount), editIncomeCurrency);
-    setSavingEditIncome(false);
-    if (ok) setEditingIncomeId(null);
   };
 
   const handleDeleteIncome = (income: IncomeInstanceResponse) => {
@@ -165,63 +172,58 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
       {ledger.incomes.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t('personal.noIncome')}</p>
       ) : (
-        <div className="space-y-1.5">
-          {visibleIncomes.map(income => (
-            <div key={income.id} className="group">
-              <div
-                className="flex items-center justify-between py-1.5 text-sm gap-2 cursor-pointer rounded-md -mx-1 px-1 [@media(hover:hover)]:hover:bg-accent/40 active:bg-accent/30 transition-colors touch-manipulation"
-                onClick={() => setDetailIncome(income)}
-              >
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium flex-shrink-0 ${income.source === 'recurring' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' : 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400'}`}>
-                    {income.source === 'recurring' ? t('personal.recurringBadge') : t('personal.variableBadge')}
-                  </span>
-                  <span className="text-foreground truncate">{capitalize(income.label)}</span>
-                </div>
-                <div className="flex items-center gap-1.5 flex-shrink-0">
-                  {income.currency === 'USD' && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">USD</span>
-                  )}
-                  <span className="font-semibold text-green-600 tabular-nums w-24 text-right">{formatAmount(income.amount, income.currency)}</span>
-                </div>
+        <div className="-mx-4">
+          {blocks.map(block => (
+            <div key={block.heading}>
+              <p className="border-b border-line bg-surface-sunken/40 px-5 py-2 text-[11px] font-bold uppercase tracking-[0.13em] text-muted-1">
+                {block.heading}
+              </p>
+              {block.incomes.map(income => (
                 <div
-                  className="[@media(hover:none)]:hidden flex items-center gap-1 opacity-0 invisible [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:visible transition-opacity flex-shrink-0"
-                  onClick={e => e.stopPropagation()}
+                  key={income.id}
+                  className="group flex cursor-pointer touch-manipulation items-center gap-3 border-b border-line px-5 py-3 transition-colors last:border-b-0 [@media(hover:hover)]:hover:bg-brand-wash active:bg-brand-wash"
+                  onClick={() => openDetail(income)}
                 >
-                  <Button variant="ghost" size="icon" className="h-7 w-7"
-                    onClick={() => { setEditingIncomeId(income.id); setEditIncomeLabel(income.label); setEditIncomeAmount(String(income.amount)); setEditIncomeCurrency(income.currency === 'USD' ? 'USD' : 'ARS'); }}>
-                    <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-                  </Button>
-                  <Button variant="ghost" size="icon" className="h-7 w-7"
-                    onClick={() => handleDeleteIncome(income)}>
-                    <Trash2 className="h-3.5 w-3.5 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-              {editingIncomeId === income.id && (
-                <div className="mt-1 mb-2 p-2 bg-muted/40 rounded-md space-y-1.5">
-                  <Input
-                    value={editIncomeLabel}
-                    onChange={e => setEditIncomeLabel(e.target.value)} />
-                  <div className="flex items-center gap-2">
-                    <Input
-                      type="number"
-                      value={editIncomeAmount}
-                      onChange={e => setEditIncomeAmount(e.target.value)} />
-                    <CurrencyToggle value={editIncomeCurrency} onChange={setEditIncomeCurrency} />
+                  <div className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[12px] bg-positive-wash">
+                    <span className="text-[17px] font-bold leading-none text-positive">+</span>
                   </div>
-                  <div className="flex gap-1.5 justify-end">
-                    <Button variant="ghost" size="sm" className="h-6 text-xs px-2" onClick={() => setEditingIncomeId(null)}>{t('common.cancel')}</Button>
-                    <Button size="sm" className="h-6 text-xs px-2 bg-brand hover:bg-brand/90 text-primary-foreground"
-                      disabled={savingEditIncome} onClick={() => handleSaveInlineEdit(income)}>
-                      {savingEditIncome ? '…' : t('common.save')}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13.5px] font-semibold leading-tight text-foreground">{capitalize(income.label)}</p>
+                    {(income.source === 'recurring' || income.currency === 'USD') && (
+                      <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+                        {income.source === 'recurring' && (
+                          <span className="inline-flex shrink-0 items-center gap-0.5 rounded-chip bg-brand-wash px-1.5 py-0.5 text-[10.5px] font-bold leading-[1.4] text-brand-ink">
+                            <Repeat className="h-2.5 w-2.5" aria-hidden="true" />
+                            {t('expenses.badgeRecurring2')}
+                          </span>
+                        )}
+                        {income.currency === 'USD' && (
+                          <span className="shrink-0 rounded-chip bg-tag-usd-wash px-1.5 py-0.5 text-[10.5px] font-bold leading-[1.4] text-tag-usd">USD</span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  <p className="shrink-0 text-right text-[13.5px] font-bold leading-tight tabular-nums text-positive">
+                    {formatAmount(income.amount, income.currency)}
+                  </p>
+                  <div
+                    className="[@media(hover:none)]:hidden flex items-center gap-1 opacity-0 invisible [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:visible transition-opacity flex-shrink-0"
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('common.edit')}
+                      onClick={() => openDetail(income, true)}>
+                      <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" aria-label={t('common.delete')}
+                      onClick={() => handleDeleteIncome(income)}>
+                      <Trash2 className="h-3.5 w-3.5 text-destructive" />
                     </Button>
                   </div>
                 </div>
-              )}
+              ))}
             </div>
           ))}
-          {hasMore && <ShowMoreButton remaining={remaining} onClick={showAll} />}
+          {hasMore && <div className="px-4"><ShowMoreButton remaining={remaining} onClick={showAll} /></div>}
         </div>
       )}
 
@@ -232,8 +234,9 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
         onOpenChange={open => { if (!open) setDetailIncome(null); }}
         formatAmount={formatAmount}
         usdRate={ledgerRate(ledger, blueRate)}
-        onSave={async (income, label, amount, currency) => {
-          const ok = await saveIncome(income, label, amount, currency);
+        startInEdit={startInEdit}
+        onSave={async (income, changes) => {
+          const ok = await saveIncome(income, changes);
           if (ok) setDetailIncome(null);
           return ok;
         }}

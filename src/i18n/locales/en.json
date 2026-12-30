@@ -737,6 +737,7 @@
     "dated": "Dated",
     "bandLeft": "{{amount}} left",
     "fixedHeading": "Every month",
+    "undatedHeading": "No date",
     "installmentShort": "installment {{no}}/{{total}}"
   },
   "dueDates": {
@@ -1006,6 +1007,7 @@
     "duplicateDesc": "“{{description}}” from {{date}} has the same amount. If it really is another one, save it.",
     "duplicateFixedDesc": "You already have a fixed expense with that name and amount. If it really is another one, save it.",
     "duplicateIncomeDesc": "You already added “{{label}}” for that amount this month. If it really is another one, save it.",
+    "duplicateIncomeDatedDesc": "“{{label}}” from {{date}} has the same amount. If it is a different income, save it anyway.",
     "duplicateSeeExisting": "See the existing one",
     "duplicateSaveAnyway": "Save anyway",
     "incomeTitle": "Income",

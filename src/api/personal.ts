@@ -98,11 +98,14 @@ export async function deleteRecurringIncome(id: number, year?: number, month?: n
 
 // Variable income
 
-export async function listVariableIncomes(year: number, month: number): Promise<IncomeInstanceResponse[]> {
-  const response = await fetch(
-    `${config.apiBaseUrl}/api/v1/personal/income/variable/${year}/${month}`,
-    { headers: authHeaders() }
-  );
+/** Los ingresos que podrían ser el mismo que se está por cargar: mismo monto, y mismo día o nombre. */
+export async function findSimilarIncomes(
+  date: string, amount: number, label: string, currency: string,
+): Promise<IncomeInstanceResponse[]> {
+  const params = new URLSearchParams({ date, amount: String(amount), label, currency });
+  const response = await fetch(`${config.apiBaseUrl}/api/v1/personal/income/similar?${params}`, {
+    headers: authHeaders(),
+  });
   return handleResponse<IncomeInstanceResponse[]>(response);
 }
 
