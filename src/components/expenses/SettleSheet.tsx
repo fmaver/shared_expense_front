@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 import { avatarBg, initials } from '@/utils/avatar';
 import { capitalize, formatCurrency } from '@/utils/format';
+import { computeSplit, netOf } from '@/utils/split';
 import { shareReminder } from '@/utils/remind';
 import { logReminded } from '@/utils/settleLog';
 import type { DebtTransfer, ExpenseResponse, Member } from '@/types/expense';
@@ -46,12 +47,17 @@ export function SettleSheet({
 
   const realExpenses = expenses.filter(e => e.category !== 'prestamo' && e.category !== 'balance');
 
-  /** De dónde sale el saldo, dicho como se dice en voz alta: "súper, internet y sofá". */
-  const reasonItems = (() => {
-    const names = [...new Set(realExpenses.map(e => e.description.toLocaleLowerCase()))].slice(0, 3);
+  /**
+   * De dónde sale lo que debe esa persona, dicho como se dice en voz alta: "súper, internet y
+   * sofá". Sólo los gastos que la dejaron debiendo: nombrarle uno del que no participó, o que
+   * pagó de más, se lee como un reclamo equivocado.
+   */
+  const reasonItemsOf = (memberId: number) => {
+    const theirs = realExpenses.filter(e => netOf(e, computeSplit(e, members), memberId) < -0.01);
+    const names = [...new Set(theirs.map(e => e.description.toLocaleLowerCase()))].slice(0, 3);
     if (names.length <= 1) return names[0] ?? '';
     return `${names.slice(0, -1).join(', ')} ${t('groups.and')} ${names[names.length - 1]}`;
-  })();
+  };
 
   /** Todos los que aparecen en el plan menos vos: los que van a recibir el aviso. */
   const others = [...new Set(
@@ -112,6 +118,7 @@ export function SettleSheet({
             <div className="mt-4 space-y-2">
               {transfers.map((transfer, i) => {
                 const theyPayYou = transfer.toMemberId === currentMemberId;
+                const reasonItems = reasonItemsOf(transfer.fromMemberId);
                 return (
                   <div
                     key={`${transfer.fromMemberId}-${transfer.toMemberId}-${i}`}

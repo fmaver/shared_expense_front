@@ -49,6 +49,7 @@ export function PersonalExpensesSection({ ledger, year, month, refetch, categori
   const { personalActions } = useFabActions();
   const { displayMode, setDisplayMode, blueRate, formatAmount } = useCurrency();
   const { personalGroupId, currentMemberId } = usePersonalContext();
+  const youLabel = capitalize(t('expenseDetail.splitYou'));
 
   // One-off expense edit (creation lives in PersonalAddLauncher)
   const [editingExpense, setEditingExpense] = useState<ExpenseResponse | null>(null);
@@ -293,7 +294,9 @@ export function PersonalExpensesSection({ ledger, year, month, refetch, categori
                 key={exp.id}
                 expense={exp}
                 autoOpenDetail={exp.id === deepLinkedExpenseId}
-                members={currentMemberId ? [{ id: currentMemberId, name: 'Me', telephone: '' }] : []}
+                /* Sale del gasto y no de `currentMemberId`, que llega después: mientras tanto el detalle
+                   decía "te deben" y "Pagó Unknown". */
+                members={[{ id: exp.payerId, name: youLabel, telephone: '' }]}
                 isSettled={false}
                 hideSplitBadge
                 /* En la lista personal pagás siempre vos: el lugar del avatar lo ocupa la categoría. */
@@ -345,7 +348,7 @@ export function PersonalExpensesSection({ ledger, year, month, refetch, categori
             splitStrategy: { type: 'equal' },
             recurringTemplateId: selectedRecurringInstance.recurringExpenseId,
           }}
-          members={[{ id: currentMemberId, name: 'Me', telephone: '' }]}
+          members={[{ id: currentMemberId, name: youLabel, telephone: '' }]}
           isSettled={false}
           hideSplitBadge
           onEdit={() => {
@@ -368,7 +371,7 @@ export function PersonalExpensesSection({ ledger, year, month, refetch, categori
           open={!!editingExpense}
           onOpenChange={open => { if (!open) setEditingExpense(null); }}
           onSubmit={handleSubmitExpense}
-          members={[{ id: currentMemberId, name: 'Me', telephone: '' }]}
+          members={[{ id: currentMemberId, name: youLabel, telephone: '' }]}
           initialExpense={editingExpense}
           isSettled={false}
           hidePayerAndSplit
