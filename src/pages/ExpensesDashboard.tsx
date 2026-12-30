@@ -92,13 +92,6 @@ export function ExpensesDashboard() {
   // matches — it only has to say which one to open.
   const deepLinkedExpenseId = Number(searchParams.get('expense')) || null;
 
-  // Una vez abierto se saca de la URL: si quedara, guardar o duplicar recarga la lista, remonta la
-  // fila y volvería a abrir el detalle. Se espera a que la fila esté dibujada (`sortedExpenses`).
-  const deepLinkShown = sortedExpenses.some(e => e.id === deepLinkedExpenseId);
-  useEffect(() => {
-    if (deepLinkShown) setSearchParams(prev => withoutParam(prev, 'expense'), { replace: true });
-  }, [deepLinkShown, setSearchParams]);
-
   const { data: group, isLoading: loadingGroup } = useGroup(groupId);
   // Three states, not two: until the group loads its type is *unknown*, and treating that as
   // "ongoing" is what made a puntual group request /shares/{year}/{month} and settle a single
@@ -118,6 +111,16 @@ export function ExpensesDashboard() {
 
   const expenses = monthlyData?.expenses ?? [];
   const isSettled = monthlyData?.isSettled ?? false;
+
+  // Una vez abierto se saca de la URL: si quedara, guardar o duplicar recarga la lista, remonta la
+  // fila y volvería a abrir el detalle. Hay que esperar a que la fila esté dibujada, y no alcanza
+  // con `sortedExpenses`: mientras carga, o en un mes vacío, todavía es el del mes anterior.
+  const deepLinkShown = !loadingExpenses
+    && expenses.some(e => e.id === deepLinkedExpenseId)
+    && sortedExpenses.some(e => e.id === deepLinkedExpenseId);
+  useEffect(() => {
+    if (deepLinkShown) setSearchParams(prev => withoutParam(prev, 'expense'), { replace: true });
+  }, [deepLinkShown, setSearchParams]);
 
   const yourPosition = currentMemberId != null && monthlyData
     ? (monthlyData.balances[String(currentMemberId)] ?? 0)

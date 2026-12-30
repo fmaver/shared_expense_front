@@ -1,6 +1,15 @@
 import { baseDescription } from '@/utils/search';
 import type { ExpenseResponse, Member, SplitStrategy } from '@/types/expense';
 
+/**
+ * El total de la compra: una cuota trae sólo su parte, sin redondear, así que multiplicarla
+ * puede dejar 12,530000000000001 en el campo del monto.
+ */
+export function purchaseTotal(expense: ExpenseResponse): number {
+  if (expense.paymentType !== 'credit' || expense.installments <= 1) return expense.amount;
+  return Math.round(expense.amount * expense.installments * 100) / 100;
+}
+
 /** Movimientos que no carga una persona como gasto: no hay nada que duplicar. */
 const INTERNAL_CATEGORIES = new Set(['balance', 'prestamo']);
 

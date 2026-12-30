@@ -24,7 +24,7 @@ import { PaymentPicker } from './ContextPickers';
 import type { ExpenseCreate, ExpenseResponse, Member, SplitStrategy } from '@/types/expense';
 import { SplitValuesEditor } from './SplitValuesEditor';
 import { soleParticipantId } from '@/utils/split';
-import { splitForCopy } from '@/utils/duplicate';
+import { purchaseTotal, splitForCopy } from '@/utils/duplicate';
 import { evenSplit, splitStatus, type SplitValues } from '@/utils/splitEditing';
 
 /** Qué se está cargando. Un préstamo es un gasto con otra categoría y otro reparto. */
@@ -93,11 +93,8 @@ function buildInitial(
 
   if (initialExpense) {
     // Una cuota muestra su parte; el formulario edita el gasto entero, así que se re-multiplica.
-    const amount = initialExpense.paymentType === 'credit' && initialExpense.installments > 1
-      ? initialExpense.amount * initialExpense.installments
-      : initialExpense.amount;
     return {
-      amountText: formatKeypadAmount(amount),
+      amountText: formatKeypadAmount(purchaseTotal(initialExpense)),
       // El "(3/6)" del título lo agrega el backend al expandir las cuotas; no se re-edita.
       description: initialExpense.description.replace(/\s*\(\d+\/\d+\)\s*$/, ''),
       date: initialExpense.date,

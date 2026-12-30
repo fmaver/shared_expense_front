@@ -23,7 +23,7 @@ import {
 } from '@/utils/format';
 import { checkSimilarExpenses, createExpense, type ExpenseDraft } from '@/api/expenses';
 import { baseDescription } from '@/utils/search';
-import { similarExceptSource } from '@/utils/duplicate';
+import { purchaseTotal, similarExceptSource } from '@/utils/duplicate';
 import { createRecurringPersonalExpense } from '@/api/personal';
 import type {
   CategoryWithEmoji, ExpenseResponse, RecurringPersonalExpenseInstanceResponse,
@@ -121,13 +121,12 @@ export function PersonalExpenseSheet({
     setPendingScan(scanFile || scanDraft ? { file: scanFile } : null);
     if (duplicateFrom) {
       // Una cuota trae su parte y el "(2/6)" en el nombre: la copia es la compra entera.
-      const { amount: rowAmount, paymentType: type, installments: count } = duplicateFrom;
-      setAmountText(formatKeypadAmount(type === 'credit' ? rowAmount * count : rowAmount));
+      setAmountText(formatKeypadAmount(purchaseTotal(duplicateFrom)));
       setDescription(baseDescription(duplicateFrom.description));
       setCategory(duplicateFrom.category);
       setCurrency(duplicateFrom.currency === 'USD' ? 'USD' : 'ARS');
-      setPaymentType(type);
-      setInstallments(count);
+      setPaymentType(duplicateFrom.paymentType);
+      setInstallments(duplicateFrom.installments);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialKind, year, month]);
