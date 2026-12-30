@@ -96,7 +96,12 @@ export function SearchResultRow({ result, emoji, query, scope, archived, tabInde
                 {scope === 'all' && '· '}
                 {isIncome
                   ? t('search.income')
-                  : isPersonal ? t('search.yours') : <>{t('search.paidBy')} <Highlighted text={result.payerName} query={query} /></>}
+                  : isPersonal ? t('search.yours') : (
+                    <>
+                      {t('search.paidBy')} <Highlighted text={result.payerName} query={query} />
+                      {result.receiverName && <> {t('search.paidTo')} <Highlighted text={result.receiverName} query={query} /></>}
+                    </>
+                  )}
               </span>
             </>
           )}

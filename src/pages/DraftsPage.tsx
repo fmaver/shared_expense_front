@@ -21,7 +21,8 @@ import { PhotoThumb } from '@/components/ui/PhotoThumb';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FloatingTopBar, TopBarSpacer } from '@/components/layout/FloatingTopBar';
 import { GroupExpenseLauncher } from '@/components/layout/GroupExpenseLauncher';
-import { capitalize, formatDayMonthYear, formatWeekdayDayMonth } from '@/utils/format';
+import { draftDateLabel } from '@/utils/draftDate';
+import { capitalize } from '@/utils/format';
 import { cn } from '@/lib/utils';
 
 interface DraftImage {
@@ -109,8 +110,6 @@ interface Review {
  */
 export function DraftsPage() {
   const { t } = useTranslation();
-  const monthsShort = t('monthsShort', { returnObjects: true }) as string[];
-  const weekdaysShort = t('weekdaysShort', { returnObjects: true }) as string[];
   const navigate = useNavigate();
   const { notifyScroll } = useScroll();
   const island = useIsland();
@@ -222,15 +221,6 @@ export function DraftsPage() {
     return null;
   };
 
-  /** La fecha del gasto; si la captura no la decía, el día en que se guardó, dicho como tal. */
-  const dateLabel = (draft: Draft) => {
-    if (!draft.date) {
-      return t('drafts.savedOn', { date: formatDayMonthYear(new Date(draft.createdAt), monthsShort) });
-    }
-    const [year] = draft.date.split('-');
-    return capitalize(`${formatWeekdayDayMonth(draft.date, monthsShort, weekdaysShort)} ${year}`);
-  };
-
   return (
     <div className="flex flex-1 flex-col">
       <FloatingTopBar
@@ -338,7 +328,7 @@ export function DraftsPage() {
                           {' · '}{t('drafts.paidByYou')}
                         </p>
                         <p className="mt-0.5 truncate text-[11px] font-medium text-muted-2">
-                          {dateLabel(draft)}
+                          {draftDateLabel(draft, t)}
                         </p>
                       </div>
                     </div>
