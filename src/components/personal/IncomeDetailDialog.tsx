@@ -83,7 +83,7 @@ export function IncomeDetailDialog({
       <DialogContent
         variant="panel"
         showCloseButton={false}
-        className="gap-0 overflow-hidden bg-ink p-0 rounded-t-sheet"
+        className="gap-0 overflow-x-hidden overflow-y-auto bg-ink p-0 rounded-t-sheet"
       >
         <div className="relative bg-ink px-5 pb-5 pt-4 lg:pt-5">
           <DialogClose
