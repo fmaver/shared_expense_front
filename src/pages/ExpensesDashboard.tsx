@@ -27,6 +27,7 @@ import { Plus, ArrowLeftRight, Camera, Search } from 'lucide-react';
 import type { ExpenseCreate, ExpenseResponse } from '@/types/expense';
 import { useIsland } from '@/contexts/IslandContext';
 import { useSearch } from '@/contexts/SearchContext';
+import { SearchShortcut } from '@/components/search/SearchShortcut';
 import { useMonthSearchParams } from '@/hooks/useMonthSearchParams';
 import { parseQuery } from '@/utils/search';
 import { useSettlementState } from '@/contexts/SettlementContext';
@@ -340,7 +341,7 @@ export function ExpensesDashboard() {
               className="glass flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2.5 text-muted-1 transition-opacity hover:opacity-80"
             >
               <Search className="h-3.5 w-3.5" aria-hidden="true" />
-              <kbd className="font-sans text-[10.5px] font-bold">⌘K</kbd>
+              <SearchShortcut className="font-sans text-[10.5px] font-bold" />
             </button>
             <Button size="sm" variant="outline" className="h-8 rounded-pill px-3 text-xs"
               title={t('scan.menuTitle')}

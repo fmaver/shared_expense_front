@@ -136,10 +136,13 @@ export function IncomeSection({ ledger, year, month }: SectionProps) {
   const { formatAmount, blueRate } = useCurrency();
   const rate = ledgerRate(ledger, blueRate);
 
+  const monthsShort = t('monthsShort', { returnObjects: true }) as string[];
+
   type Money = { amount: number; currency?: string };
   const byAmount = (a: Money, b: Money) => toArs(b.amount, b.currency, rate) - toArs(a.amount, a.currency, rate);
   const recurring = ledger.incomes.filter(i => i.source === 'recurring').sort(byAmount);
-  const dated = ledger.incomes.filter(i => i.source !== 'recurring').sort(byAmount);
+  const dated = ledger.incomes.filter(i => i.source !== 'recurring')
+    .sort((a, b) => (b.incomeDate ?? '').localeCompare(a.incomeDate ?? '') || b.id - a.id);
   const count = recurring.length + dated.length;
 
   const row = (income: (typeof recurring)[number]) => (
@@ -148,7 +151,9 @@ export function IncomeSection({ ledger, year, month }: SectionProps) {
       iconTone="positive"
       icon={<span className="text-[15px] font-bold leading-none text-positive">+</span>}
       title={capitalize(income.label)}
-      meta={income.source === 'variable' ? t('personal.incomeExtra') : undefined}
+      meta={income.source === 'variable'
+        ? [t('personal.incomeExtra'), income.incomeDate && formatDayMonth(income.incomeDate, monthsShort)].filter(Boolean).join(' · ')
+        : undefined}
       amount={`+${formatAmount(income.amount, income.currency)}`}
       amountTone="text-positive"
       to={`/personal/incomes?year=${year}&month=${month}&income=${income.id}`}
