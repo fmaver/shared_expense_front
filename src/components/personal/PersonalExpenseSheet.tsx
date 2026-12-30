@@ -22,6 +22,8 @@ import {
   formatDate, formatDayMonth, formatKeypadAmount, parseKeypadAmount,
 } from '@/utils/format';
 import { checkSimilarExpenses, createExpense, type ExpenseDraft } from '@/api/expenses';
+import { baseDescription } from '@/utils/search';
+import { similarExceptSource } from '@/utils/duplicate';
 import { createRecurringPersonalExpense } from '@/api/personal';
 import type {
   CategoryWithEmoji, ExpenseResponse, RecurringPersonalExpenseInstanceResponse,
@@ -42,6 +44,8 @@ interface PersonalExpenseSheetProps {
   /** Vuelve a la matriz: lo que se eligió ahí se puede cambiar sin cerrar todo. */
   onBack: () => void;
   onSaved: () => void;
+  /** Un gasto que se duplica: la hoja abre con sus datos y fecha de hoy. */
+  duplicateFrom?: ExpenseResponse | null;
   /** Una foto de ticket elegida desde el "+" (V6.6): la hoja abre leyéndola. */
   scanFile?: File | null;
   /** El borrador ya leído de `scanFile` (carga rápida): se aplica sin volver a leer la foto. */
@@ -58,7 +62,7 @@ interface PersonalExpenseSheetProps {
  */
 export function PersonalExpenseSheet({
   open, onOpenChange, initialKind, year, month, categories,
-  existingRecurring, onBack, onSaved, scanFile = null, scanDraft = null,
+  existingRecurring, onBack, onSaved, duplicateFrom = null, scanFile = null, scanDraft = null,
 }: PersonalExpenseSheetProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -115,6 +119,16 @@ export function PersonalExpenseSheet({
     setError('');
     scan.reset();
     setPendingScan(scanFile || scanDraft ? { file: scanFile } : null);
+    if (duplicateFrom) {
+      // Una cuota trae su parte y el "(2/6)" en el nombre: la copia es la compra entera.
+      const { amount: rowAmount, paymentType: type, installments: count } = duplicateFrom;
+      setAmountText(formatKeypadAmount(type === 'credit' ? rowAmount * count : rowAmount));
+      setDescription(baseDescription(duplicateFrom.description));
+      setCategory(duplicateFrom.category);
+      setCurrency(duplicateFrom.currency === 'USD' ? 'USD' : 'ARS');
+      setPaymentType(type);
+      setInstallments(count);
+    }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, initialKind, year, month]);
 
@@ -226,7 +240,8 @@ export function PersonalExpenseSheet({
           // como si no hubiera match: eso dejaría pasar un duplicado en silencio. Mejor frenar
           // y que reintente, igual que cualquier otro fallo de red en este formulario.
           if (similarError) { setError(t('expenseForm.duplicateCheckFailed')); return; }
-          if (similar && similar.length > 0) { setDuplicate(similar[0]); return; }
+          const others = similarExceptSource(similar ?? [], duplicateFrom);
+          if (others.length > 0) { setDuplicate(others[0]); return; }
         }
         const { error: apiError } = await createExpense(personalGroupId, {
           description: description.trim(),
@@ -266,7 +281,7 @@ export function PersonalExpenseSheet({
               <X className="h-4 w-4" />
             </button>
             <DialogTitle className="text-[13px] font-bold text-foreground">
-              {t('personalAdd.expenseTitle')}
+              {t(duplicateFrom ? 'expenseForm.duplicateExpense' : 'personalAdd.expenseTitle')}
             </DialogTitle>
           </div>
           <div className="flex items-center gap-1">

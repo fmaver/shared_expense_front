@@ -354,6 +354,7 @@
     "December"
   ],
   "expenseForm": {
+    "duplicateExpense": "Duplicate expense",
     "addExpense": "Add expense",
     "editExpense": "Edit expense",
     "amount": "Amount",
@@ -548,6 +549,9 @@
     "phoneEmpty": "Not set"
   },
   "toasts": {
+    "incomeAdded": "Income added",
+    "incomeUpdated": "Income updated",
+    "incomeDeleted": "Income deleted",
     "expenseAdded": "Expense added",
     "expenseUpdated": "Expense updated",
     "expenseDeleted": "Expense deleted",
@@ -571,6 +575,7 @@
     "groupSettled": "Group settled"
   },
   "common": {
+    "duplicate": "Duplicate",
     "cancel": "Cancel",
     "save": "Save",
     "loading": "Loading…",
@@ -810,6 +815,11 @@
     "Fri",
     "Sat"
   ],
+  "incomeDetail": {
+    "month": "Month",
+    "once": "No, just once",
+    "inPesos": "In pesos"
+  },
   "expenseDetail": {
     "thisInstallment": "This instalment",
     "amount": "Amount",
@@ -964,6 +974,7 @@
     "Saturday"
   ],
   "personalAdd": {
+    "duplicateIncomeTitle": "Duplicate income",
     "title": "What are we adding?",
     "subtitle": "To your own money, not a group.",
     "expenseTitle": "Expense",

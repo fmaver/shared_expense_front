@@ -32,6 +32,8 @@ import { parseQuery } from '@/utils/search';
 import { useSettlementState } from '@/contexts/SettlementContext';
 import { useSettlementActions } from '@/hooks/useSettlementActions';
 import { formatDayHeading } from '@/utils/format';
+import { similarExceptSource } from '@/utils/duplicate';
+import { withoutParam } from '@/utils/url';
 import { settleScope } from '@/utils/settleLog';
 import { cn } from '@/lib/utils';
 
@@ -48,7 +50,7 @@ export function ExpensesDashboard() {
     getCurrentUser().then(u => setCurrentMemberId(u.id)).catch(() => {});
   }, []);
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   // El mes vive en la URL: así lo comparten Gastos y Números, y una notificación que linkea a
   // un mes lo cambia sin necesidad de remontar la página.
   const { year, month, setYearMonth } = useMonthSearchParams();
@@ -65,6 +67,7 @@ export function ExpensesDashboard() {
   });
   const [showTransfer, setShowTransfer] = useState(false);
   const [editingExpense, setEditingExpense] = useState<ExpenseResponse | null>(null);
+  const [duplicateSource, setDuplicateSource] = useState<ExpenseResponse | null>(null);
   const [pendingExpense, setPendingExpense] = useState<ExpenseCreate | null>(null);
   const [duplicates, setDuplicates] = useState<ExpenseResponse[]>([]);
   const [sortedExpenses, setSortedExpenses] = useState<ExpenseResponse[]>([]);
@@ -88,6 +91,13 @@ export function ExpensesDashboard() {
   // The month is already read from the same params, so the row is on screen by the time this
   // matches — it only has to say which one to open.
   const deepLinkedExpenseId = Number(searchParams.get('expense')) || null;
+
+  // Una vez abierto se saca de la URL: si quedara, guardar o duplicar recarga la lista, remonta la
+  // fila y volvería a abrir el detalle. Se espera a que la fila esté dibujada (`sortedExpenses`).
+  const deepLinkShown = sortedExpenses.some(e => e.id === deepLinkedExpenseId);
+  useEffect(() => {
+    if (deepLinkShown) setSearchParams(prev => withoutParam(prev, 'expense'), { replace: true });
+  }, [deepLinkShown, setSearchParams]);
 
   const { data: group, isLoading: loadingGroup } = useGroup(groupId);
   // Three states, not two: until the group loads its type is *unknown*, and treating that as
@@ -128,6 +138,7 @@ export function ExpensesDashboard() {
     setShowTransfer(false);
     setPendingExpense(null);
     setDuplicates([]);
+    setDuplicateSource(null);
     refetch();
     toast.success(t('toasts.expenseAdded'));
     island.success();
@@ -135,10 +146,11 @@ export function ExpensesDashboard() {
 
   const handleCreate = async (data: ExpenseCreate) => {
     const [y, m] = data.date.split('-').map(Number);
-    const { data: similar } = await checkSimilarExpenses(
+    const { data: found } = await checkSimilarExpenses(
       groupId, y, m, data.amount, data.description, data.date, data.currency === 'USD' ? 'USD' : 'ARS',
     );
-    if (similar && similar.length > 0) { setPendingExpense(data); setDuplicates(similar); return; }
+    const similar = similarExceptSource(found ?? [], duplicateSource);
+    if (similar.length > 0) { setPendingExpense(data); setDuplicates(similar); return; }
     await submitExpense(data);
   };
 
@@ -396,6 +408,7 @@ export function ExpensesDashboard() {
                         viewedMonth={month}
                         onEdit={exp => { setEditingExpense(exp); setShowAdd(true); }}
                         onDelete={handleDelete}
+                        onDuplicate={exp => { setDuplicateSource(exp); setEditingExpense(null); setShowTransfer(false); setShowAdd(true); }}
                         onRecurringDelete={templateId => setRecurringDeleteTarget(templateId)}
                         onRecurringEdit={exp => { setRecurringEditTarget(exp); setShowAdd(true); }}
                       />
@@ -434,14 +447,16 @@ export function ExpensesDashboard() {
         onOpenChange={v => {
           setShowAdd(v);
           setShowTransfer(v && showTransfer);
-          if (!v) { setEditingExpense(null); setRecurringEditTarget(null); setScanFile(null); }
+          if (!v) { setEditingExpense(null); setRecurringEditTarget(null); setDuplicateSource(null); setScanFile(null); }
         }}
         scanFile={scanFile}
         onSubmit={recurringEditTarget ? handleRecurringUpdate : (editingExpense ? handleUpdate : handleCreate)}
         initialMode={showTransfer ? 'loan' : 'expense'}
         members={members}
         initialExpense={recurringEditTarget ?? editingExpense ?? undefined}
-        isSettled={isSettled}
+        duplicateFrom={duplicateSource ?? undefined}
+        // La copia va a hoy, no al mes que se está mirando: que ese esté saldado no la frena.
+        isSettled={isSettled && !duplicateSource}
         currentMemberId={currentMemberId}
         groupId={groupId}
         onSuccess={refetch}

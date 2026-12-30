@@ -70,9 +70,9 @@ function SeeAll({ to, label }: { to: string; label: string }) {
 /**
  * Una fila: cuadrado a la izquierda, título y meta, monto a la derecha.
  *
- * Con `to` es un `Link`: mismo salto que "Ver el grupo" más abajo, a un deep link que ya sabe
- * abrir (`/personal/expenses` y `/groups/:id` resuelven `?expense=`/`?recurring=` solos). Sin
- * `to` queda como antes — la fila de un ingreso, que todavía no tiene detalle propio.
+ * Es un `Link`: mismo salto que "Ver el grupo" más abajo, a un deep link que ya sabe abrir
+ * (`/personal/expenses`, `/personal/incomes` y `/groups/:id` resuelven `?expense=`,
+ * `?recurring=` e `?income=` solos).
  */
 function Row({
   icon, iconTone = 'sunken', title, meta, amount, amountTone = 'text-foreground', to,
@@ -83,11 +83,11 @@ function Row({
   meta?: string;
   amount: string;
   amountTone?: string;
-  to?: string;
+  to: string;
 }) {
   const className = cn(
     'flex items-center gap-3 border-b border-line px-5 py-[11px] last:border-b-0',
-    to && 'cursor-pointer touch-manipulation transition-colors [@media(hover:hover)]:hover:bg-brand-wash active:bg-brand-wash',
+    'cursor-pointer touch-manipulation transition-colors [@media(hover:hover)]:hover:bg-brand-wash active:bg-brand-wash',
   );
   const content = (
     <>
@@ -106,8 +106,7 @@ function Row({
       <p className={cn('shrink-0 text-[13.5px] font-bold tabular-nums', amountTone)}>{amount}</p>
     </>
   );
-  if (to) return <Link to={to} className={className}>{content}</Link>;
-  return <div className={className}>{content}</div>;
+  return <Link to={to} className={className}>{content}</Link>;
 }
 
 /**
@@ -152,6 +151,7 @@ export function IncomeSection({ ledger, year, month }: SectionProps) {
       meta={income.source === 'variable' ? t('personal.incomeExtra') : undefined}
       amount={`+${formatAmount(income.amount, income.currency)}`}
       amountTone="text-positive"
+      to={`/personal/incomes?year=${year}&month=${month}&income=${income.id}`}
     />
   );
 

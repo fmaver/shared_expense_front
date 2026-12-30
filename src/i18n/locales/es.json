@@ -354,6 +354,7 @@
     "Diciembre"
   ],
   "expenseForm": {
+    "duplicateExpense": "Duplicar gasto",
     "addExpense": "Agregar gasto",
     "editExpense": "Editar gasto",
     "amount": "Monto",
@@ -548,6 +549,9 @@
     "phoneEmpty": "Sin cargar"
   },
   "toasts": {
+    "incomeAdded": "Ingreso agregado",
+    "incomeUpdated": "Ingreso actualizado",
+    "incomeDeleted": "Ingreso eliminado",
     "expenseAdded": "Gasto agregado",
     "expenseUpdated": "Gasto actualizado",
     "expenseDeleted": "Gasto eliminado",
@@ -571,6 +575,7 @@
     "groupSettled": "Grupo saldado"
   },
   "common": {
+    "duplicate": "Duplicar",
     "cancel": "Cancelar",
     "save": "Guardar",
     "loading": "Cargando…",
@@ -810,6 +815,11 @@
     "vie",
     "sáb"
   ],
+  "incomeDetail": {
+    "month": "Mes",
+    "once": "No, una sola vez",
+    "inPesos": "En pesos"
+  },
   "expenseDetail": {
     "thisInstallment": "Esta cuota",
     "amount": "Monto",
@@ -964,6 +974,7 @@
     "Sábado"
   ],
   "personalAdd": {
+    "duplicateIncomeTitle": "Duplicar ingreso",
     "title": "¿Qué anotamos?",
     "subtitle": "En tu plata, no en un grupo.",
     "expenseTitle": "Gasto",

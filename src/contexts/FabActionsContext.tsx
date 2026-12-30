@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import type { ExpenseResponse, IncomeInstanceResponse } from '@/types/expense';
 
 /**
  * El alta de tu plata, registrada por `PersonalAddLauncher`.
@@ -11,6 +12,9 @@ export interface PersonalAddActions {
   openMatrix: () => void;
   /** Salta el panel y abre una hoja directamente, o el escaneo. */
   pick: (kind: 'expense' | 'fixed' | 'extra' | 'salary' | 'scan' | 'paste') => void;
+  /** Abre el alta con los datos de un gasto o ingreso tuyo, para guardarlo otra vez. */
+  duplicateExpense: (expense: ExpenseResponse) => void;
+  duplicateIncome: (income: IncomeInstanceResponse) => void;
   /** Directo a la cámara: lo que hace mantener apretado el "+". Llamar desde el toque. */
   scanWithCamera: () => void;
 }

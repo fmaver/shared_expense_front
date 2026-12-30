@@ -11,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { CurrencyToggle } from '@/components/ui/CurrencyToggle';
 import { capitalize } from '@/utils/format';
+import { ledgerRate } from '@/utils/ledgerMoney';
 import { ViewAllLink } from './ViewAllLink';
 import { ShowMoreButton } from './ShowMoreButton';
 import { IncomeDetailDialog } from './IncomeDetailDialog';
@@ -91,7 +92,7 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
       } else {
         await updateVariableIncome(income.id, { label, amount, currency });
       }
-      toast.success(t('toasts.expenseUpdated'));
+      toast.success(t('toasts.incomeUpdated'));
       refetch();
       return true;
     } catch (err) {
@@ -119,7 +120,7 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
           } else {
             await deleteVariableIncome(income.id);
           }
-          toast.success(t('toasts.expenseDeleted'));
+          toast.success(t('toasts.incomeDeleted'));
           refetch();
         } catch (err) {
           toast.error(err instanceof Error ? err.message : 'Failed to delete');
@@ -230,12 +231,14 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
         open={detailIncome !== null}
         onOpenChange={open => { if (!open) setDetailIncome(null); }}
         formatAmount={formatAmount}
+        usdRate={ledgerRate(ledger, blueRate)}
         onSave={async (income, label, amount, currency) => {
           const ok = await saveIncome(income, label, amount, currency);
           if (ok) setDetailIncome(null);
           return ok;
         }}
         onDelete={income => { setDetailIncome(null); handleDeleteIncome(income); }}
+        onDuplicate={income => { setDetailIncome(null); personalActions?.duplicateIncome(income); }}
       />
 
       {/* Confirm dialog (replaces window.confirm) */}
