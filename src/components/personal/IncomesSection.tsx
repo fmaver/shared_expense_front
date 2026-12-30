@@ -50,20 +50,29 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
   const [detailIncome, setDetailIncome] = useState<IncomeInstanceResponse | null>(null);
 
   /*
-    La búsqueda linkea a un ingreso del mes (`?income=:instanceId`): se abre su detalle. Una sola
-    vez por id, para que cerrarlo no lo vuelva a abrir con cada refetch del ledger; un id que ya no
-    está en el mes (lo borraron) no abre nada.
+    La búsqueda linkea a un ingreso del mes (`?income=:instanceId`): se abre su detalle y el
+    parámetro se saca de la URL. Si quedara, cada refetch del ledger (guardar, borrar, cambiar de
+    mes y volver) muestra el esqueleto, remonta esta sección y lo abriría otra vez; sin él, tocar
+    el mismo resultado de nuevo vuelve a abrirlo. El ref sólo evita el doble efecto de StrictMode y
+    se limpia cuando el parámetro ya no está.
+    Un id que ya no está en el mes (lo borraron) no abre nada.
   */
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const deepLinkedIncomeId = Number(searchParams.get('income')) || null;
   const openedIncomeId = useRef<number | null>(null);
   useEffect(() => {
-    if (deepLinkedIncomeId === null || openedIncomeId.current === deepLinkedIncomeId) return;
+    if (deepLinkedIncomeId === null) { openedIncomeId.current = null; return; }
+    if (openedIncomeId.current === deepLinkedIncomeId) return;
     const income = ledger.incomes.find(i => i.id === deepLinkedIncomeId);
     if (!income) return;
     openedIncomeId.current = deepLinkedIncomeId;
     setDetailIncome(income);
-  }, [deepLinkedIncomeId, ledger]);
+    setSearchParams(prev => {
+      const next = new URLSearchParams(prev);
+      next.delete('income');
+      return next;
+    }, { replace: true });
+  }, [deepLinkedIncomeId, ledger, setSearchParams]);
 
   // Confirmation dialog state — replaces window.confirm()
   const [confirm, setConfirm] = useState<{ title: string; description?: string; confirmLabel?: string; destructive?: boolean; onConfirm: () => void } | null>(null);
