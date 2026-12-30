@@ -22,7 +22,7 @@ export function PickerOverlay({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="absolute inset-0 z-10 flex flex-col bg-popover">
+    <div className="absolute inset-0 z-10 flex flex-col rounded-[inherit] bg-popover">
       <div className="flex items-center gap-2 border-b border-line px-5 py-3">
         <button
           type="button"

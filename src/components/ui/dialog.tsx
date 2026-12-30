@@ -151,6 +151,9 @@ type DialogVariant = "dialog" | "panel"
 
 const DESKTOP_VARIANT: Record<DialogVariant, string> = {
   dialog: [
+    // Ancho propio: sin él, el `w-full` de la hoja de mobile estira el modal a toda la ventana.
+    // Un modal más angosto lo achica con `max-w-*`.
+    "lg:w-[480px]",
     "lg:bottom-auto lg:inset-x-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2",
     "lg:rounded-xl lg:max-h-none lg:overflow-visible lg:p-4",
     "lg:duration-150 lg:[animation-timing-function:ease-out]",
