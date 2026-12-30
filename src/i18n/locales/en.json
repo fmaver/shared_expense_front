@@ -1015,7 +1015,7 @@
     "close": "Close search",
     "placeholderGroup": "Search {{group}}",
     "placeholderAll": "Search everything",
-    "hint": "Search by name, amount or who paid",
+    "hint": "Search expenses and income by name, amount or who paid",
     "empty": "Nothing found for “{{q}}”",
     "retry": "Retry",
     "clear": "Clear",
@@ -1056,7 +1056,9 @@
     "kindGroup": "Group",
     "kindEvent": "Event",
     "openGroup": "Open",
-    "searchEverywhere": "Search everywhere"
+    "searchEverywhere": "Search everywhere",
+    "income": "income",
+    "incomes": "Income"
   },
   "scan": {
     "menuTitle": "Scan a receipt",

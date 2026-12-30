@@ -4,11 +4,12 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import type { Purchase } from '@/utils/search';
 import { GroupChip } from '@/components/search/GroupChip';
 import { Highlighted } from '@/components/search/SearchResultRow';
+import { resultAmount } from '@/components/search/resultAmount';
 import { GroupedResultRow, GroupedStatus } from '@/components/search/GroupedResultRow';
 import type { ExpenseSearchResult } from '@/types/expense';
 
 /**
- * Fila de un gasto recurrente (del grupo o fijo personal) con varios meses encontrados: una
+ * Fila de un recurrente (gasto del grupo, fijo personal o ingreso) con varios meses encontrados: una
  * sola fila con el monto mensual, "cada mes · N meses" y "Ver los N meses" que despliega cada
  * mes con su estado. Como las cuotas, cuenta una vez en los conteos.
  */
@@ -26,6 +27,7 @@ export function RecurringRow({ purchase, emoji, query, scope, archived, tabIndex
   const { formatAmount } = useCurrency();
   const { first, items } = purchase;
   const isPersonal = first.groupType === 'personal';
+  const amount = resultAmount(first, formatAmount(first.amount, first.currency));
 
   return (
     <GroupedResultRow
@@ -38,7 +40,9 @@ export function RecurringRow({ purchase, emoji, query, scope, archived, tabIndex
           )}
           <span className="min-w-0 truncate">
             {scope === 'all' && '· '}
-            {isPersonal ? t('search.yours') : <>{t('search.paidBy')} <Highlighted text={first.payerName} query={query} /></>}
+            {first.kind === 'income'
+              ? t('search.income')
+              : isPersonal ? t('search.yours') : <>{t('search.paidBy')} <Highlighted text={first.payerName} query={query} /></>}
           </span>
           {/* Aparte y sin cortar: si no entra, baja de línea en vez de perder "N meses". */}
           <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
@@ -51,8 +55,8 @@ export function RecurringRow({ purchase, emoji, query, scope, archived, tabIndex
       toggleLabel={t('search.viewMonths', { count: items.length })}
       aside={(
         <>
-          <span className="block text-[13.5px] font-bold tabular-nums text-foreground">
-            {formatAmount(first.amount, first.currency)}
+          <span className={`block text-[13.5px] font-bold tabular-nums ${amount.className}`}>
+            {amount.text}
             <span className="ml-0.5 text-[10.5px] font-semibold text-muted-2">{t('search.perMonth')}</span>
           </span>
           <GroupedStatus items={items} pastOnly />

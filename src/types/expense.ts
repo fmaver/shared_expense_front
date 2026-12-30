@@ -337,7 +337,8 @@ export interface DueDateInput {
 }
 
 export interface ExpenseSearchResult {
-  kind: 'expense' | 'recurring_personal';
+  /** `income`: un mes de un ingreso (recurrente o variable), sin fecha, sólo en la búsqueda general. */
+  kind: 'expense' | 'recurring_personal' | 'income';
   id: number;
   parentExpenseId: number | null;
   description: string;
@@ -356,8 +357,9 @@ export interface ExpenseSearchResult {
   periodYear: number;
   periodMonth: number;
   periodSettled: boolean | null;
-  /** Plantilla de la que salió la fila (gasto recurrente del grupo o fijo personal): todas las
-   *  filas con la misma son un solo recurrente. null para lo demás. */
+  /** Plantilla de la que salió la fila (gasto recurrente del grupo, fijo personal o ingreso
+   *  recurrente): todas las filas con la misma, y del mismo `kind`, son un solo recurrente. null
+   *  para lo demás. */
   recurringTemplateId: number | null;
 }
 

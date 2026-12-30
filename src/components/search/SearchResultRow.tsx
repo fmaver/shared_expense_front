@@ -3,10 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { highlightParts } from '@/utils/search';
 import { GroupChip } from '@/components/search/GroupChip';
+import { resultAmount } from '@/components/search/resultAmount';
 import type { ExpenseSearchResult } from '@/types/expense';
 
 /** Emoji de categoría cuando no hay uno conocido — nunca "·" ni iniciales. */
 export const FALLBACK_EMOJI = '🧾';
+
+/** Los ingresos no tienen categoría: llevan el 💰 del "Cargar Ingreso" del chatbot. */
+export const INCOME_EMOJI = '💰';
 
 /** Resalta las coincidencias de `query` dentro de `text` (ver `highlightParts`). */
 export function Highlighted({ text, query }: { text: string; query: string }) {
@@ -44,7 +48,9 @@ export function SearchResultRow({ result, emoji, query, scope, archived, tabInde
   const { t } = useTranslation();
   const { formatAmount } = useCurrency();
   const isRecurringPersonal = result.kind === 'recurring_personal';
+  const isIncome = result.kind === 'income';
   const isPersonal = result.groupType === 'personal';
+  const amount = resultAmount(result, formatAmount(result.amount, result.currency));
 
   let status: { text: string; className: string } | null = null;
   if (!isRecurringPersonal && result.periodSettled !== null) {
@@ -87,15 +93,17 @@ export function SearchResultRow({ result, emoji, query, scope, archived, tabInde
               )}
               <span className="min-w-0 truncate">
                 {scope === 'all' && '· '}
-                {isPersonal ? t('search.yours') : <>{t('search.paidBy')} <Highlighted text={result.payerName} query={query} /></>}
+                {isIncome
+                  ? t('search.income')
+                  : isPersonal ? t('search.yours') : <>{t('search.paidBy')} <Highlighted text={result.payerName} query={query} /></>}
               </span>
             </>
           )}
         </span>
       </span>
       <span className="shrink-0 text-right">
-        <span className="block text-[13.5px] font-bold tabular-nums text-foreground">
-          {formatAmount(result.amount, result.currency)}
+        <span className={`block text-[13.5px] font-bold tabular-nums ${amount.className}`}>
+          {amount.text}
         </span>
         {status && (
           <span className={`mt-1 block text-[10.5px] font-semibold ${status.className}`}>{status.text}</span>

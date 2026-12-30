@@ -118,9 +118,16 @@ export function isFuturePeriod(r: ExpenseSearchResult, now: Date = new Date()): 
   return periodIndex(r) > now.getFullYear() * 12 + now.getMonth();
 }
 
+/** Las plantillas viven en tablas distintas y sus ids se repiten: cada `kind` tiene su letra. */
+const RECURRING_KEY: Record<ExpenseSearchResult['kind'], string> = {
+  expense: 'r',
+  recurring_personal: 'rp',
+  income: 'ri',
+};
+
 function purchaseKey(r: ExpenseSearchResult): string {
   if (r.recurringTemplateId != null) {
-    return `${r.groupId}:${r.kind === 'recurring_personal' ? 'rp' : 'r'}:${r.recurringTemplateId}`;
+    return `${r.groupId}:${RECURRING_KEY[r.kind]}:${r.recurringTemplateId}`;
   }
   return `${r.groupId}:${r.parentExpenseId ?? `${r.kind}:${r.id}`}`;
 }
@@ -128,7 +135,7 @@ function purchaseKey(r: ExpenseSearchResult): string {
 /**
  * Agrupa resultados de búsqueda por compra original: todas las cuotas de un mismo
  * `parentExpenseId` (dentro del mismo grupo) van juntas, y todos los meses de un mismo
- * recurrente (`recurringTemplateId`, del grupo o fijo personal) también. Lo demás es su propia
+ * recurrente (`recurringTemplateId`, del grupo, fijo personal o ingreso) también. Lo demás es su propia
  * "compra" de un solo ítem. Conserva el orden de llegada de la primera aparición de cada compra.
  * `now` es para elegir el `first` de un recurrente; por defecto, hoy.
  */

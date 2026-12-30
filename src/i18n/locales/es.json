@@ -1015,7 +1015,7 @@
     "close": "Cerrar búsqueda",
     "placeholderGroup": "Buscar en {{group}}",
     "placeholderAll": "Buscar en todo",
-    "hint": "Buscá por nombre, monto o quién pagó",
+    "hint": "Buscá gastos e ingresos por nombre, monto o quién pagó",
     "empty": "No encontramos nada con “{{q}}”",
     "retry": "Reintentar",
     "clear": "Borrar",
@@ -1056,7 +1056,9 @@
     "kindGroup": "Grupo",
     "kindEvent": "Evento",
     "openGroup": "Abrir",
-    "searchEverywhere": "Buscar en todo"
+    "searchEverywhere": "Buscar en todo",
+    "income": "ingreso",
+    "incomes": "Ingresos"
   },
   "scan": {
     "menuTitle": "Escanear ticket",
