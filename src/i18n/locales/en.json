@@ -1142,6 +1142,13 @@
     "takeFrom": "Take from {{name}}",
     "needAmount": "Enter the expense amount first."
   },
+  "photo": {
+    "title": "Photo",
+    "open": "View photo",
+    "close": "Close photo",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out"
+  },
   "drafts": {
     "title": "To review",
     "cardTitle_one": "{{count}} expense to review",
@@ -1158,7 +1165,7 @@
     "noAmount": "Amount missing",
     "noGroup": "No suggested group",
     "paidByYou": "paid by you",
-    "savedAge": "Saved {{age}}",
+    "savedOn": "Saved on {{date}}",
     "installments_one": "{{count}} installment",
     "installments_other": "{{count}} installments",
     "savedNotResolved": "The expense was saved, but the draft is still on the list. Discard it.",

@@ -17,10 +17,11 @@ import { useScroll } from '@/contexts/ScrollContext';
 import { useIsland } from '@/contexts/IslandContext';
 import { useExpenseRefresh } from '@/contexts/ExpenseRefreshContext';
 import { useCurrency } from '@/contexts/CurrencyContext';
+import { PhotoThumb } from '@/components/ui/PhotoThumb';
 import { Skeleton } from '@/components/ui/skeleton';
 import { FloatingTopBar, TopBarSpacer } from '@/components/layout/FloatingTopBar';
 import { GroupExpenseLauncher } from '@/components/layout/GroupExpenseLauncher';
-import { capitalize, relativeAge } from '@/utils/format';
+import { capitalize, formatDayMonthYear, formatWeekdayDayMonth } from '@/utils/format';
 import { cn } from '@/lib/utils';
 
 interface DraftImage {
@@ -107,7 +108,9 @@ interface Review {
  * sin que la persona lo toque.
  */
 export function DraftsPage() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const monthsShort = t('monthsShort', { returnObjects: true }) as string[];
+  const weekdaysShort = t('weekdaysShort', { returnObjects: true }) as string[];
   const navigate = useNavigate();
   const { notifyScroll } = useScroll();
   const island = useIsland();
@@ -219,6 +222,15 @@ export function DraftsPage() {
     return null;
   };
 
+  /** La fecha del gasto; si la captura no la decía, el día en que se guardó, dicho como tal. */
+  const dateLabel = (draft: Draft) => {
+    if (!draft.date) {
+      return t('drafts.savedOn', { date: formatDayMonthYear(new Date(draft.createdAt), monthsShort) });
+    }
+    const [year] = draft.date.split('-');
+    return capitalize(`${formatWeekdayDayMonth(draft.date, monthsShort, weekdaysShort)} ${year}`);
+  };
+
   return (
     <div className="flex flex-1 flex-col">
       <FloatingTopBar
@@ -293,10 +305,10 @@ export function DraftsPage() {
                     <div className="flex items-start gap-3">
                       {/* La captura: es lo que te hace acordar de qué era. */}
                       {draft.hasImage && image ? (
-                        <img
+                        <PhotoThumb
                           src={image.url}
                           alt=""
-                          className="h-[58px] w-[44px] shrink-0 rounded-[8px] border border-line object-cover"
+                          className="h-[58px] w-[44px] rounded-[8px] border border-line"
                         />
                       ) : (
                         <span className="flex h-[58px] w-[44px] shrink-0 items-center justify-center rounded-[8px] bg-surface-sunken">
@@ -326,7 +338,7 @@ export function DraftsPage() {
                           {' · '}{t('drafts.paidByYou')}
                         </p>
                         <p className="mt-0.5 truncate text-[11px] font-medium text-muted-2">
-                          {t('drafts.savedAge', { age: relativeAge(draft.createdAt, i18n.language) })}
+                          {dateLabel(draft)}
                         </p>
                       </div>
                     </div>
