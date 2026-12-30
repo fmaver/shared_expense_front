@@ -71,14 +71,17 @@ export function formatWeekdayDayMonth(
 }
 
 /**
- * La fecha de la cuota 1 de un gasto en cuotas.
+ * El mes donde está la cuota 1, visto desde el mes donde está otra.
  *
  * Las cuotas son una fila por mes, así que la primera cae tantos meses atrás como cuotas
- * hayan pasado. Sirve para poder navegar hasta ella, que es donde se edita.
+ * hayan pasado. Se cuenta desde el mes que se está mirando y no desde la fecha del gasto: todas
+ * las cuotas guardan la de la compra. Sirve para navegar hasta ella, que es donde se edita.
  */
-export function firstInstallmentDate(date: string | Date, installmentNo: number): Date {
-  const d = parseLocal(date);
-  return new Date(d.getFullYear(), d.getMonth() - (installmentNo - 1), 1);
+export function firstInstallmentMonth(
+  year: number, month: number, installmentNo: number,
+): { year: number; month: number } {
+  const d = new Date(year, month - installmentNo, 1);
+  return { year: d.getFullYear(), month: d.getMonth() + 1 };
 }
 
 /**

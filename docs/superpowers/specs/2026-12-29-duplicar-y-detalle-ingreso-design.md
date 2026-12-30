@@ -23,8 +23,3 @@ Sólo frontend: la copia se guarda con los mismos endpoints de alta.
   de haber abierto la hoja: el efecto que elige una por defecto miraba el estado viejo.
 - `?expense=` y `?recurring=` se sacan de la URL al abrir el detalle: si quedaban, guardar
   recargaba la lista y lo volvía a abrir.
-
-## Pendiente (backend)
-`_to_domain_monthly_share` no copia `parent_expense_id`, así que las listas del mes devuelven las
-cuotas sin su padre. Por eso `samePurchase` compara por datos, e "ir a la cuota 1" abre el mes
-correcto pero no el detalle.
