@@ -5,16 +5,15 @@ import { cn } from '@/lib/utils';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { useCurrentMember } from '@/hooks/useCurrentMember';
-import { parseQuery, matchesQuery } from '@/utils/search';
+import { MOVEMENTS, parseQuery, matchesQuery } from '@/utils/search';
 import type { ExpenseResponse, Member } from '@/types/expense';
 
 type SortField = 'date' | 'description' | 'amount' | 'category' | 'payer' | 'paymentType' | 'splitStrategy';
 type SortOrder = 'asc' | 'desc';
 
 /**
- * El único toggle que queda es "Míos". La lupa del mes reemplaza al chip "Sin saldar": buscar
- * texto o monto dentro del mes excluye `balance`/`prestamo` porque nadie busca esas filas —
- * pero sólo mientras hay una búsqueda activa; sin query la lista se ve igual que siempre.
+ * El único toggle que queda es "Míos". La lupa del mes reemplaza al chip "Sin saldar" y busca
+ * en todas las filas, también préstamos y pagos al saldar.
  */
 type Filter = 'mine';
 
@@ -81,8 +80,8 @@ export function ExpenseListHeader({
     const filtered = expenses.filter(e => {
       if (filters.has('mine') && currentMember && e.payerId !== currentMember.id) return false;
       if (parsed) {
-        if (e.category === 'balance' || e.category === 'prestamo') return false;
-        if (!matchesQuery([e.description, memberName(e.payerId)], e.amount, parsed)) return false;
+        const fields = [e.description, memberName(e.payerId), MOVEMENTS[e.category]?.words ?? ''];
+        if (!matchesQuery(fields, e.amount, parsed)) return false;
       }
       return true;
     });

@@ -39,6 +39,16 @@ export function parseQuery(q: string): ParsedQuery | null {
   return terms.length ? { terms, amount } : null;
 }
 
+/**
+ * Los movimientos entre personas (préstamos y pagos al saldar) no son gastos: la API no manda su
+ * emoji, y como nadie les eligió categoría se buscan también por cómo los llama la app.
+ * Espejo de `SearchRepository.MOVEMENT_WORDS`.
+ */
+export const MOVEMENTS: Record<string, { emoji: string; words: string }> = {
+  prestamo: { emoji: '🤝', words: 'prestamo transferencia' },
+  balance: { emoji: '⚖️', words: 'balance' },
+};
+
 /** ¿Coincide un gasto? `fields` son los textos donde buscar (descripción, pagador). */
 export function matchesQuery(fields: string[], amount: number, q: ParsedQuery): boolean {
   const haystack = fields.map(normalize);

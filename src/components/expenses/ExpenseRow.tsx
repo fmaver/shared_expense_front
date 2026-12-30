@@ -10,13 +10,7 @@ import { ExpenseDetailDialog } from './ExpenseDetailDialog';
 import { useCurrency } from '@/contexts/CurrencyContext';
 import { computeSplit, isOutsider, netOf, soleOwnerOf } from '@/utils/split';
 import { FALLBACK_EMOJI, Highlighted } from '@/components/search/SearchResultRow';
-import { baseDescription } from '@/utils/search';
-
-// Las categorías internas no las devuelve la API — sus emojis viven acá.
-const INTERNAL_EMOJI: Record<string, string> = {
-  balance: '⚖️',
-  prestamo: '🤝',
-};
+import { MOVEMENTS, baseDescription } from '@/utils/search';
 
 type BadgeTone = 'fixed' | 'credit' | 'usd' | 'split';
 
@@ -95,7 +89,7 @@ export function ExpenseRow({
   const currentMember = useCurrentMember();
 
   const categoryEmoji = categories.find(c => c.name === expense.category)?.emoji
-    ?? INTERNAL_EMOJI[expense.category];
+    ?? MOVEMENTS[expense.category]?.emoji;
   const rowRef = useRef<HTMLDivElement>(null);
   const [isFlashing, setIsFlashing] = useState(highlight);
   const [detailOpen, setDetailOpen] = useState(false);
@@ -114,7 +108,7 @@ export function ExpenseRow({
   }, [highlight]);
 
   // La cuota ya la dice su badge ("4/9"): el " (4/9)" que trae la descripción la repetía.
-  const displayTitle = expense.category in INTERNAL_EMOJI ? expense.description : capitalize(baseDescription(expense.description));
+  const displayTitle = expense.category in MOVEMENTS ? expense.description : capitalize(baseDescription(expense.description));
   const split = computeSplit(expense, members);
   const isRecurring = expense.recurringTemplateId != null;
   const hasInstallments = expense.paymentType === 'credit' && expense.installments > 1;

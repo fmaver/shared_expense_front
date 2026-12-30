@@ -16,13 +16,7 @@ import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui
 import { Cell, DarkBox, DetailAction } from '@/components/ui/DetailSheet';
 import { canDuplicateExpense } from '@/utils/duplicate';
 import type { ExpenseResponse, Member } from '@/types/expense';
-import { baseDescription } from '@/utils/search';
-
-/** Las categorías internas no las devuelve la API — sus emojis viven acá (como en ExpenseRow). */
-const INTERNAL_EMOJI: Record<string, string> = {
-  balance: '⚖️',
-  prestamo: '🤝',
-};
+import { MOVEMENTS, baseDescription } from '@/utils/search';
 
 /** A partir de cuántos participantes el reparto se pliega (§6.5). */
 const FOLD_THRESHOLD = 4;
@@ -59,7 +53,7 @@ interface ExpenseDetailDialogProps {
  */
 function CategoryEmoji({ category }: { category: string }) {
   const { data: categories = [] } = useCategories();
-  return <>{categories.find(c => c.name === category)?.emoji ?? INTERNAL_EMOJI[category] ?? FALLBACK_EMOJI}</>;
+  return <>{categories.find(c => c.name === category)?.emoji ?? MOVEMENTS[category]?.emoji ?? FALLBACK_EMOJI}</>;
 }
 
 function memberName(members: Member[], id: number) {
