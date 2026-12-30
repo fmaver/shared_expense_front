@@ -232,7 +232,7 @@ export function ExpenseDetailDialog({
               {categoryEmoji ?? <CategoryEmoji category={expense.category} />}
             </div>
             <div className="min-w-0 flex-1">
-              <DialogTitle className="truncate text-[15px] font-bold leading-tight text-paper">
+              <DialogTitle className="line-clamp-3 break-words text-[15px] font-bold leading-tight text-paper">
                 {capitalize(baseDescription(expense.description))}
               </DialogTitle>
               <p className="mt-1 truncate text-[11.5px] font-medium text-muted-on-dark">

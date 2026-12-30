@@ -155,7 +155,8 @@ const DESKTOP_VARIANT: Record<DialogVariant, string> = {
     // Un modal más angosto lo achica con `max-w-*`.
     "lg:w-[480px]",
     "lg:bottom-auto lg:inset-x-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2",
-    "lg:rounded-xl lg:max-h-none lg:overflow-visible lg:p-4",
+    // Nunca más alto que la ventana: lo que no entra se scrollea adentro.
+    "lg:rounded-xl lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:p-4",
     "lg:duration-150 lg:[animation-timing-function:ease-out]",
     "lg:data-open:animate-in lg:data-open:fade-in-0 lg:data-open:zoom-in-95",
     "lg:data-closed:animate-out lg:data-closed:fade-out-0 lg:data-closed:zoom-out-95",
@@ -200,6 +201,9 @@ function DialogContent({
         className={cn(
           // Base
           "fixed z-50 w-full bg-popover text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none",
+          // La columna nunca es más ancha que la hoja: con la automática, un texto largo sin cortar
+          // la estiraba y todo el contenido se corría de costado.
+          "grid-cols-[minmax(0,1fr)]",
           // Mobile: bottom sheet (animation comes from index.css keyframes)
           "bottom-[var(--keyboard-inset,0px)] inset-x-0 rounded-t-2xl rounded-b-none overflow-y-auto grid gap-4 px-4 pb-4 pt-0",
           "max-h-[calc((100dvh_-_var(--keyboard-inset,0px))_*_0.88)]",
@@ -211,7 +215,7 @@ function DialogContent({
         {/* Drag handle — mobile only; native listeners (passive:false) block parent scroll */}
         <div
           ref={dragHandleRef}
-          className="lg:hidden -mx-4 flex justify-center items-center py-3 touch-none cursor-grab active:cursor-grabbing"
+          className="lg:hidden flex justify-center items-center py-3 touch-none cursor-grab active:cursor-grabbing"
         >
           <div className="w-10 h-1 rounded-full bg-muted-foreground/30 transition-[width,opacity] duration-150" />
         </div>
