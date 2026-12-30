@@ -203,9 +203,7 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
                       </div>
                     )}
                   </div>
-                  <p className="shrink-0 text-right text-[13.5px] font-bold leading-tight tabular-nums text-positive">
-                    {formatAmount(income.amount, income.currency)}
-                  </p>
+                  {/* Antes del monto: reservan su lugar aunque no se vean, y al final lo corrían. */}
                   <div
                     className="[@media(hover:none)]:hidden flex items-center gap-1 opacity-0 invisible [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-hover:visible transition-opacity flex-shrink-0"
                     onClick={e => e.stopPropagation()}
@@ -219,6 +217,9 @@ export function IncomesSection({ ledger, year, month, refetch, limit, viewAllTo 
                       <Trash2 className="h-3.5 w-3.5 text-destructive" />
                     </Button>
                   </div>
+                  <p className="shrink-0 text-right text-[13.5px] font-bold leading-tight tabular-nums text-positive">
+                    {formatAmount(income.amount, income.currency)}
+                  </p>
                 </div>
               ))}
             </div>
