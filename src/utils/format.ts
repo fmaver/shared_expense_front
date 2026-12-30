@@ -125,10 +125,13 @@ export function formatAmountInput(raw: string): string {
   return decimals === undefined ? grouped : `${grouped},${decimals}`;
 }
 
-/** Un monto de la API, como string para el teclado. Los enteros van sin decimales. */
+/**
+ * Un monto de la API, como string para el teclado. Los enteros van sin decimales y nunca lleva
+ * más de dos: una cuenta entre cuotas puede dejar 51000,600000000006.
+ */
 export function formatKeypadAmount(amount: number | null | undefined): string {
   if (amount == null || !Number.isFinite(amount) || amount === 0) return '';
-  return Number.isInteger(amount) ? String(amount) : String(amount).replace('.', ',');
+  return String(Math.round(amount * 100) / 100).replace('.', ',');
 }
 
 /**

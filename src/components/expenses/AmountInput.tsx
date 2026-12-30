@@ -27,12 +27,15 @@ interface AmountInputProps {
 export function AmountInput({ value, onChange, disabled = false, tone = 'default', className }: AmountInputProps) {
   const { t } = useTranslation();
   const display = formatAmountInput(value);
-  const figure = 'text-[52px] font-bold leading-none tracking-[-0.035em] tabular-nums';
+  // 52px mientras entre; un monto largo se achica en vez de empujar la hoja de costado. Cada
+  // cifra mide 0,6em, y 90px son los márgenes de la hoja más el `$`.
+  const fontSize = `min(52px, calc((min(100vw, 480px) - 90px) / ${Math.max(display.length, 1) * 0.6}))`;
+  const figure = 'text-[length:inherit] font-bold leading-none tracking-[-0.035em] tabular-nums';
 
   return (
     <label className={cn('flex cursor-text items-center justify-center gap-1', className)}>
       <span className="text-[22px] font-semibold text-muted-2">$</span>
-      <span className="inline-grid min-w-0 max-w-full">
+      <span className="inline-grid min-w-0 max-w-full" style={{ fontSize }}>
         <span aria-hidden="true" className={cn(figure, 'invisible col-start-1 row-start-1 whitespace-pre px-0.5')}>
           {display || '0'}
         </span>
