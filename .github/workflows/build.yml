@@ -12,6 +12,7 @@ on:
       - 'tsconfig*.json'
       - 'vite.config.ts'
       - '.github/workflows/**'
+      - 'RELEASE'
 
   pull_request:
     branches: [ "main" ]
@@ -24,6 +25,7 @@ on:
       - 'tsconfig*.json'
       - 'vite.config.ts'
       - '.github/workflows/**'
+      - 'RELEASE'
 
 permissions:
   contents: read
