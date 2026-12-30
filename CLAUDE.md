@@ -279,6 +279,7 @@ components instead of re-styling:
 | `Segmented`, `SegmentedLinks` | `components/ui/Segmented.tsx` | Every few-option exclusive choice, including the group tabs (colors in `.segmented*` in index.css) |
 | `MonthPager` | `components/expenses/MonthPager.tsx` | The month capsule `‹ Julio 2026 ▼ ›` |
 | `AmountInput` | `components/expenses/AmountInput.tsx` | The big amount: a real `<input inputMode="decimal">` (the custom keypad is gone) |
+| `PhotoThumb` | `components/ui/PhotoThumb.tsx` | A receipt/capture thumbnail that opens full screen; tap to zoom (the browser's own zoom is disabled) |
 | `useScanPicker`, `useReceiptScan`, `ScanReview` | `components/expenses/`, `hooks/` | Receipt scan from the "+": native file input, draft review with "de la foto" pills |
 
 Incomes mirror the expense list: `/personal/incomes` groups by "Cada mes" (recurring), one block per

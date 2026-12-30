@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useTranslation, Trans } from 'react-i18next';
 import { Loader2 } from 'lucide-react';
+import { PhotoThumb } from '@/components/ui/PhotoThumb';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { ReceiptImage } from '@/hooks/useReceiptScan';
 
@@ -50,7 +51,7 @@ export function ScanReviewNotice({ receipt, confidence }: {
   if (!receipt || confidence === null) return null;
   return (
     <div className="mt-3 flex items-center gap-3 rounded-[14px] border border-brand-wash-line bg-brand-wash p-3">
-      <img src={receipt.url} alt={t('scan.thumbnailAlt')} className="h-[46px] w-[36px] shrink-0 rounded-[6px] object-cover" />
+      <PhotoThumb src={receipt.url} alt={t('scan.thumbnailAlt')} className="h-[46px] w-[36px] rounded-[6px]" />
       <p className="text-[12px] font-medium leading-[1.45] text-foreground">
         {confidence === 'low'
           ? t('scan.lowConfidence')
