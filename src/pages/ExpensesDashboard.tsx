@@ -21,6 +21,7 @@ import { useScanPicker } from '@/components/expenses/ScanPicker';
 import { AddExpenseDialog } from '@/components/expenses/AddExpenseDialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useDropSearchParam } from '@/hooks/useDropSearchParam';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { Plus, ArrowLeftRight, Camera, Search } from 'lucide-react';
@@ -86,8 +87,11 @@ export function ExpensesDashboard() {
 
   // A push notification links to one expense: /groups/7?year=2026&month=5&expense=42.
   // The month is already read from the same params, so the row is on screen by the time this
-  // matches — it only has to say which one to open.
+  // matches — it only has to say which one to open. Its row opens itself on mount
+  // (`autoOpenDetail`); once the expense is in the loaded month the param is dropped, or every
+  // refetch that shows the skeleton would remount the row and open it again.
   const deepLinkedExpenseId = Number(searchParams.get('expense')) || null;
+  const dropSearchParam = useDropSearchParam();
 
   const { data: group, isLoading: loadingGroup } = useGroup(groupId);
   // Three states, not two: until the group loads its type is *unknown*, and treating that as
@@ -107,6 +111,11 @@ export function ExpensesDashboard() {
   } = useMonthlyBalance(groupId, year, month, isOneTime, groupTypeKnown);
 
   const expenses = monthlyData?.expenses ?? [];
+  useEffect(() => {
+    if (deepLinkedExpenseId === null) return;
+    if (!(monthlyData?.expenses ?? []).some(e => e.id === deepLinkedExpenseId)) return;
+    dropSearchParam('expense');
+  }, [deepLinkedExpenseId, monthlyData, dropSearchParam]);
   const isSettled = monthlyData?.isSettled ?? false;
 
   const yourPosition = currentMemberId != null && monthlyData

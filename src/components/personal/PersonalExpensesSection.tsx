@@ -9,6 +9,7 @@ import { useCurrency } from '@/contexts/CurrencyContext';
 import { cn } from '@/lib/utils';
 import { capitalize, formatDayHeading } from '@/utils/format';
 import { usePersonalContext } from '@/hooks/usePersonalContext';
+import { useDropSearchParam } from '@/hooks/useDropSearchParam';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger } from '@/components/ui/select';
@@ -63,20 +64,31 @@ export function PersonalExpensesSection({ ledger, year, month, refetch, categori
 
   /*
     La búsqueda linkea a un gasto (`?expense=:id`) o a un fijo del mes (`?recurring=:instanceId`):
-    se abre su detalle, igual que el deep link del grupo. El fijo se abre una sola vez por id, para
-    que cerrarlo no lo vuelva a abrir con cada refetch del ledger.
+    se abre su detalle, igual que el deep link del grupo, y el parámetro se saca de la URL. Si
+    quedara, cada refetch del ledger (guardar, borrar, cambiar de mes y volver) muestra el
+    esqueleto, remonta esta sección y lo abriría otra vez. El gasto lo abre su fila al montarse
+    (`autoOpenDetail`), en el mismo render en que este efecto saca el parámetro. El ref del fijo
+    sólo evita el doble efecto de StrictMode y se limpia cuando el parámetro ya no está.
   */
   const [searchParams] = useSearchParams();
+  const dropSearchParam = useDropSearchParam();
   const deepLinkedExpenseId = Number(searchParams.get('expense')) || null;
   const deepLinkedRecurringId = Number(searchParams.get('recurring')) || null;
   const openedRecurringId = useRef<number | null>(null);
   useEffect(() => {
-    if (deepLinkedRecurringId === null || openedRecurringId.current === deepLinkedRecurringId) return;
+    if (deepLinkedRecurringId === null) { openedRecurringId.current = null; return; }
+    if (openedRecurringId.current === deepLinkedRecurringId) return;
     const instance = (ledger.recurringPersonalExpenses ?? []).find(i => i.id === deepLinkedRecurringId);
     if (!instance) return;
     openedRecurringId.current = deepLinkedRecurringId;
     setSelectedRecurringInstance(instance);
-  }, [deepLinkedRecurringId, ledger]);
+    dropSearchParam('recurring');
+  }, [deepLinkedRecurringId, ledger, dropSearchParam]);
+  useEffect(() => {
+    if (deepLinkedExpenseId === null) return;
+    if (!(ledger.personalExpenses ?? []).some(e => e.id === deepLinkedExpenseId)) return;
+    dropSearchParam('expense');
+  }, [deepLinkedExpenseId, ledger, dropSearchParam]);
 
   // Confirmation dialog state — replaces window.confirm()
   const [confirm, setConfirm] = useState<{ title: string; description?: string; confirmLabel?: string; destructive?: boolean; onConfirm: () => void } | null>(null);
