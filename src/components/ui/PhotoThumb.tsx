@@ -17,7 +17,9 @@ const ZOOM = 2.5;
 export function PhotoThumb({ src, alt, className }: { src: string; alt: string; className?: string }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [zoomed, setZoomed] = useState(false);
+  /** Ancho en píxeles de la foto acercada; `null` = entera en la pantalla. */
+  const [zoomWidth, setZoomWidth] = useState<number | null>(null);
+  const zoomed = zoomWidth !== null;
   const scroller = useRef<HTMLDivElement>(null);
   const image = useRef<HTMLImageElement>(null);
 
@@ -28,8 +30,9 @@ export function PhotoThumb({ src, alt, className }: { src: string; alt: string; 
     const byKeyboard = e.detail === 0;
     const x = byKeyboard ? 0.5 : (e.clientX - box.left) / box.width;
     const y = byKeyboard ? 0 : (e.clientY - box.top) / box.height;
-    setZoomed(current => !current);
-    if (zoomed) return;
+    if (zoomed) { setZoomWidth(null); return; }
+    // Desde el ancho que ocupa: con máximos, una foto chica no pasaría de su tamaño original.
+    setZoomWidth(box.width * ZOOM);
     requestAnimationFrame(() => {
       const el = scroller.current;
       const img = image.current;
@@ -40,7 +43,7 @@ export function PhotoThumb({ src, alt, className }: { src: string; alt: string; 
   };
 
   return (
-    <DialogPrimitive.Root open={open} onOpenChange={next => { setOpen(next); if (next) setZoomed(false); }}>
+    <DialogPrimitive.Root open={open} onOpenChange={next => { setOpen(next); if (next) setZoomWidth(null); }}>
       <DialogPrimitive.Trigger
         aria-label={t('photo.open')}
         className={cn('block shrink-0 cursor-zoom-in overflow-hidden transition-opacity hover:opacity-85', className)}
@@ -48,8 +51,8 @@ export function PhotoThumb({ src, alt, className }: { src: string; alt: string; 
         <img src={src} alt={alt} className="h-full w-full object-cover" />
       </DialogPrimitive.Trigger>
       <DialogPrimitive.Portal>
-        <DialogPrimitive.Backdrop className="fixed inset-0 z-[60] bg-black/90" />
-        <DialogPrimitive.Popup data-slot="photo-viewer" className="fixed inset-0 z-[60] outline-none">
+        {/* El fondo va en el popup: Base UI no dibuja el `Backdrop` de un diálogo dentro de otro. */}
+        <DialogPrimitive.Popup data-slot="photo-viewer" className="fixed inset-0 z-[60] bg-black/90 outline-none">
           <DialogPrimitive.Title className="sr-only">{t('photo.title')}</DialogPrimitive.Title>
           <div ref={scroller} className="flex h-full w-full overflow-auto overscroll-contain">
             <button
@@ -62,9 +65,8 @@ export function PhotoThumb({ src, alt, className }: { src: string; alt: string; 
                 ref={image}
                 src={src}
                 alt={alt}
-                className="block max-w-none object-contain"
-                /* Entera: entra en la pantalla. Acercada: el mismo tamaño, multiplicado. */
-                style={{ maxWidth: `${zoomed ? ZOOM * 100 : 100}vw`, maxHeight: `${zoomed ? ZOOM * 100 : 100}dvh` }}
+                className="block max-w-none"
+                style={zoomed ? { width: zoomWidth } : { maxWidth: '100vw', maxHeight: '100dvh' }}
               />
             </button>
           </div>
