@@ -277,8 +277,11 @@ export function PersonalIncomeSheet({
                 {duplicate.incomeDate
                   ? t('personalAdd.duplicateIncomeDatedDesc', {
                       label: duplicate.label, date: formatDayMonth(duplicate.incomeDate, monthsShort),
+                      amount: formatCurrency(duplicate.amount, duplicate.currency),
                     })
-                  : t('personalAdd.duplicateIncomeDesc', { label: duplicate.label })}
+                  : t('personalAdd.duplicateIncomeDesc', {
+                      label: duplicate.label, amount: formatCurrency(duplicate.amount, duplicate.currency),
+                    })}
               </p>
               <div className="mt-3 flex gap-2">
                 <button

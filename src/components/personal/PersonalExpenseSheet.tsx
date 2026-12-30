@@ -19,7 +19,7 @@ import {
   PaymentPicker, PickerOverlay, StartMonthPicker,
 } from '@/components/expenses/ContextPickers';
 import {
-  formatDate, formatDayMonth, formatKeypadAmount, parseKeypadAmount,
+  formatCurrency, formatDate, formatDayMonth, formatKeypadAmount, parseKeypadAmount,
 } from '@/utils/format';
 import { checkSimilarExpenses, createExpense, type ExpenseDraft } from '@/api/expenses';
 import { baseDescription } from '@/utils/search';
@@ -408,6 +408,7 @@ export function PersonalExpenseSheet({
                   : t('personalAdd.duplicateDesc', {
                       description: duplicate.description,
                       date: formatDayMonth(duplicate.date, monthsShort),
+                      amount: formatCurrency(purchaseTotal(duplicate), duplicate.currency),
                     })}
               </p>
               <div className="mt-3 flex gap-2">
