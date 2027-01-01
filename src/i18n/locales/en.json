@@ -151,6 +151,8 @@
     "peopleCount_other": "{{count}} people",
     "monthOpen": "{{month}} open",
     "monthSettled": "{{month}} settled",
+    "monthsUnsettled_one": "{{month}} not settled",
+    "monthsUnsettled_other": "{{count}} months not settled",
     "startOne": "Start a group",
     "orJoinWithLink": "Or join with a link someone sends you",
     "archivedFooter_one": "1 archived group",

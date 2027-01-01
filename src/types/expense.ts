@@ -205,6 +205,15 @@ export interface GroupBalanceItem {
   isSettled: boolean;
 }
 
+/** Tu saldo en un grupo sumando todos los meses sin saldar, hasta el actual. */
+export interface OutstandingBalanceItem {
+  sourceGroupId: number;
+  sourceGroupName: string;
+  netBalance: number;
+  /** Sólo los meses donde debés o te deben, del más viejo al más nuevo. */
+  months: { year: number; month: number; netBalance: number }[];
+}
+
 export interface MirroredShareItem {
   sourceGroupId: number;
   sourceGroupName: string;
@@ -239,6 +248,9 @@ export interface PersonalLedgerResponse {
   realizedBalance: number;
   currentBalance: number;
   pendingSettlementsTotal: number;
+  /** A hoy, no al mes pedido: incluye los meses anteriores que quedaron sin saldar. */
+  outstandingBalances: OutstandingBalanceItem[];
+  outstandingTotal: number;
   /** ARS por USD con que el backend calculó los totales (los `mirroredShares` ya vienen en ARS). */
   usdRate?: number;
 }
