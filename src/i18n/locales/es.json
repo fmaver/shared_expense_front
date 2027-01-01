@@ -151,6 +151,8 @@
     "peopleCount_other": "{{count}} personas",
     "monthOpen": "{{month}} abierto",
     "monthSettled": "{{month}} saldado",
+    "monthsUnsettled_one": "{{month}} sin saldar",
+    "monthsUnsettled_other": "{{count}} meses sin saldar",
     "startOne": "Armar un grupo",
     "orJoinWithLink": "O sumate con un link que te manden",
     "archivedFooter_one": "1 grupo archivado",

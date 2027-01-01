@@ -35,12 +35,17 @@ export function GroupSelectorPage() {
 
   // El saldo de cada grupo ya viene calculado en el ledger personal: no hace falta pedir el
   // mes de cada grupo por separado para saber cómo venís en cada uno.
+  // `outstanding*` suma todo lo que quedó sin saldar; `groupBalances` es sólo el mes en curso, y
+  // mostrarlo acá escondía la deuda de un mes anterior.
+  const outstandingByGroup = new Map(
+    (ledger?.outstandingBalances ?? []).map(g => [g.sourceGroupId, g]),
+  );
   const balanceByGroup = new Map(
     (ledger?.groupBalances ?? []).map(g => [g.sourceGroupId, g]),
   );
-  const pending = ledger?.pendingSettlementsTotal ?? 0;
-  const openGroups = (ledger?.groupBalances ?? [])
-    .filter(g => !g.isSettled && Math.abs(g.netBalance) > 0.01);
+  const pending = ledger?.outstandingTotal ?? 0;
+  const openGroups = (ledger?.outstandingBalances ?? [])
+    .filter(g => Math.abs(g.netBalance) > 0.01);
   const signedCurrency = (n: number) => `${n > 0 ? '+' : '−'}${formatCurrency(Math.abs(n))}`;
 
   /*
@@ -136,10 +141,16 @@ export function GroupSelectorPage() {
         ) : (
           groups.map(group => {
             const balance = balanceByGroup.get(group.id);
-            const net = balance?.netBalance ?? 0;
+            const outstanding = outstandingByGroup.get(group.id);
+            const openMonths = outstanding?.months ?? [];
+            const pastMonths = openMonths.filter(m => m.year !== year || m.month !== month);
+            const net = outstanding?.netBalance ?? 0;
             const isSquare = Math.abs(net) <= 0.01;
             const last = lastByGroup.get(group.id);
-            const isOpen = !isSquare && !balance?.isSettled;
+            // Dos meses que se compensan dan cero, pero siguen sin saldar.
+            const isOpen = openMonths.length > 0;
+            // Se salda de a un mes: primero el más viejo.
+            const settleMonth = openMonths[0] ?? { year, month };
             return (
               <div
                 key={group.id}
@@ -168,9 +179,14 @@ export function GroupSelectorPage() {
                     <span className="mt-0.5 block truncate text-[11.5px] font-medium text-muted-2">
                       {t('groups.peopleCount', { count: group.members.length })}
                       {group.groupType !== 'one_time' && (
-                        <> · {t(balance?.isSettled ? 'groups.monthSettled' : 'groups.monthOpen', {
-                          month: monthName.toLocaleLowerCase(),
-                        })}</>
+                        <> · {pastMonths.length > 0
+                          ? t('groups.monthsUnsettled', {
+                              count: openMonths.length,
+                              month: (months[openMonths[0].month - 1] ?? '').toLocaleLowerCase(),
+                            })
+                          : t(balance?.isSettled ? 'groups.monthSettled' : 'groups.monthOpen', {
+                              month: monthName.toLocaleLowerCase(),
+                            })}</>
                       )}
                     </span>
                   </span>
@@ -205,7 +221,7 @@ export function GroupSelectorPage() {
                     </span>
                     {isOpen && (
                       <Link
-                        to={`/groups/${group.id}/settle?year=${year}&month=${month}`}
+                        to={`/groups/${group.id}/settle?year=${settleMonth.year}&month=${settleMonth.month}`}
                         className="shrink-0 text-[12px] font-bold text-brand-ink transition-opacity hover:opacity-70"
                       >
                         {t('groups.settleLink')}
