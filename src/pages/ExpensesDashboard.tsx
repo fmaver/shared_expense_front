@@ -19,12 +19,13 @@ import { ExpenseListHeader } from '@/components/expenses/ExpenseListHeader';
 import { ExpenseRow } from '@/components/expenses/ExpenseRow';
 import { useScanPicker } from '@/components/expenses/ScanPicker';
 import { AddExpenseDialog } from '@/components/expenses/AddExpenseDialog';
+import { SimilarExpenseDialog } from '@/components/expenses/SimilarExpenseDialog';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { Plus, ArrowLeftRight, Camera, Search } from 'lucide-react';
-import type { ExpenseCreate, ExpenseResponse } from '@/types/expense';
+import type { ExpenseCreate, ExpenseResponse, SimilarExpense } from '@/types/expense';
 import { useIsland } from '@/contexts/IslandContext';
 import { useSearch } from '@/contexts/SearchContext';
 import { SearchShortcut } from '@/components/search/SearchShortcut';
@@ -70,7 +71,7 @@ export function ExpensesDashboard() {
   const [editingExpense, setEditingExpense] = useState<ExpenseResponse | null>(null);
   const [duplicateSource, setDuplicateSource] = useState<ExpenseResponse | null>(null);
   const [pendingExpense, setPendingExpense] = useState<ExpenseCreate | null>(null);
-  const [duplicates, setDuplicates] = useState<ExpenseResponse[]>([]);
+  const [duplicates, setDuplicates] = useState<SimilarExpense[]>([]);
   const [sortedExpenses, setSortedExpenses] = useState<ExpenseResponse[]>([]);
   const [groupByDate, setGroupByDate] = useState(true);
   // El texto de la lupa del mes vive acá y ExpenseListHeader lo recibe controlado: el header
@@ -152,6 +153,8 @@ export function ExpensesDashboard() {
     const [y, m] = data.date.split('-').map(Number);
     const { data: found } = await checkSimilarExpenses(
       groupId, y, m, data.amount, data.description, data.date, data.currency === 'USD' ? 'USD' : 'ARS',
+      // Un préstamo es entre personas de este grupo: no tiene gemelo en otro.
+      data.category.name !== 'prestamo',
     );
     const similar = similarExceptSource(found ?? [], duplicateSource);
     if (similar.length > 0) { setPendingExpense(data); setDuplicates(similar); return; }
@@ -468,30 +471,12 @@ export function ExpensesDashboard() {
       />
 
 
-      <Dialog open={duplicates.length > 0} onOpenChange={(isOpen) => { if (!isOpen) { setPendingExpense(null); setDuplicates([]); } }}>
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader><DialogTitle>{t('expenses.duplicateTitle')}</DialogTitle></DialogHeader>
-          <div className="text-sm space-y-1 text-muted-foreground">
-            <p>{t('expenses.duplicateDesc')}</p>
-            {duplicates[0] && (
-              <div className="mt-2 bg-muted rounded-lg p-3 text-foreground space-y-0.5">
-                <p className="font-medium">{duplicates[0].description}</p>
-                <p className="text-xs text-muted-foreground">
-                  ${duplicates[0].amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })} · {duplicates[0].date}
-                </p>
-              </div>
-            )}
-            <p className="mt-2">{t('expenses.addAnywayQuestion')}</p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setPendingExpense(null); setDuplicates([]); }}>{t('expenses.cancel')}</Button>
-            <Button className="bg-brand hover:bg-brand/90 text-primary-foreground"
-              onClick={async () => { if (pendingExpense) await submitExpense(pendingExpense); }}>
-              {t('expenses.addAnyway')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SimilarExpenseDialog
+        similar={duplicates[0]}
+        groupId={groupId}
+        onCancel={() => { setPendingExpense(null); setDuplicates([]); }}
+        onConfirm={async () => { if (pendingExpense) await submitExpense(pendingExpense); }}
+      />
 
       {/* Delete confirmation dialog */}
       <Dialog open={deleteTarget !== null} onOpenChange={(isOpen) => { if (!isOpen) setDeleteTarget(null); }}>

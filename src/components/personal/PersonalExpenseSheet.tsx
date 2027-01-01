@@ -23,10 +23,10 @@ import {
 } from '@/utils/format';
 import { checkSimilarExpenses, createExpense, type ExpenseDraft } from '@/api/expenses';
 import { baseDescription } from '@/utils/search';
-import { purchaseTotal, similarExceptSource } from '@/utils/duplicate';
+import { purchaseTotal, similarExceptSource, similarInGroupPath } from '@/utils/duplicate';
 import { createRecurringPersonalExpense } from '@/api/personal';
 import type {
-  CategoryWithEmoji, ExpenseResponse, RecurringPersonalExpenseInstanceResponse,
+  CategoryWithEmoji, ExpenseResponse, RecurringPersonalExpenseInstanceResponse, SimilarExpense,
 } from '@/types/expense';
 
 /** Una vez, o todos los meses. */
@@ -83,7 +83,7 @@ export function PersonalExpenseSheet({
   const [startYear, setStartYear] = useState(year);
   const [startMonth, setStartMonth] = useState(month);
   const [picker, setPicker] = useState<Picker>(null);
-  const [duplicate, setDuplicate] = useState<ExpenseResponse | 'fixed' | null>(null);
+  const [duplicate, setDuplicate] = useState<SimilarExpense | 'fixed' | null>(null);
   const [error, setError] = useState('');
   const descriptionRef = useRef<HTMLInputElement>(null);
   const [saving, setSaving] = useState(false);
@@ -198,6 +198,10 @@ export function PersonalExpenseSheet({
   const startLabel = `${months[startMonth - 1] ?? ''} ${startYear}`;
   // La fila lo muestra como título; la nota lo mete en una oración, y ahí va en minúscula.
   const startLabelInline = startLabel.toLocaleLowerCase();
+
+  /** El parecido, si está en un grupo y no acá en lo personal. */
+  const duplicateGroup = duplicate && duplicate !== 'fixed'
+    && duplicate.groupId != null && duplicate.groupId !== personalGroupId ? duplicate : null;
 
   const save = async (skipDuplicateCheck = false) => {
     setError('');
@@ -405,7 +409,8 @@ export function PersonalExpenseSheet({
               <p className="mt-1 text-[11.5px] font-medium leading-[1.5] text-negative-ink/85">
                 {duplicate === 'fixed'
                   ? t('personalAdd.duplicateFixedDesc')
-                  : t('personalAdd.duplicateDesc', {
+                  : t(duplicateGroup ? 'personalAdd.duplicateInGroupDesc' : 'personalAdd.duplicateDesc', {
+                      group: duplicateGroup?.groupName,
                       description: duplicate.description,
                       date: formatDayMonth(duplicate.date, monthsShort),
                       amount: formatCurrency(purchaseTotal(duplicate), duplicate.currency),
@@ -416,7 +421,9 @@ export function PersonalExpenseSheet({
                   type="button"
                   onClick={() => {
                     onOpenChange(false);
-                    navigate(`/personal/expenses?year=${year}&month=${month}`);
+                    navigate(duplicateGroup
+                      ? similarInGroupPath(duplicateGroup)
+                      : `/personal/expenses?year=${year}&month=${month}`);
                   }}
                   className="h-9 flex-1 cursor-pointer rounded-pill bg-primary text-[12px] font-bold text-primary-foreground transition-opacity hover:opacity-90"
                 >

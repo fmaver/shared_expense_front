@@ -1,4 +1,4 @@
-import type { ExpenseResponse, Member, SplitStrategy } from '@/types/expense';
+import type { ExpenseResponse, Member, SimilarExpense, SplitStrategy } from '@/types/expense';
 
 /**
  * El total de la compra: una cuota trae sólo su parte, sin redondear, así que multiplicarla
@@ -24,7 +24,7 @@ const purchaseId = (e: ExpenseResponse) => e.parentExpenseId ?? e.id;
  * Los parecidos que vale la pena avisar al guardar una copia. El original siempre se parece a
  * su copia y quien tocó "Duplicar" ya lo sabe; cualquier otro sí se avisa.
  */
-export function similarExceptSource(similar: ExpenseResponse[], source: ExpenseResponse | null): ExpenseResponse[] {
+export function similarExceptSource(similar: SimilarExpense[], source: ExpenseResponse | null): SimilarExpense[] {
   return source ? similar.filter(e => purchaseId(e) !== purchaseId(source)) : similar;
 }
 
@@ -39,4 +39,12 @@ export function splitForCopy(split: SplitStrategy, members: Member[]): SplitStra
     ...(split.participantIds ?? []),
   ].map(Number);
   return ids.every(id => members.some(m => m.id === id)) ? split : { type: 'equal' };
+}
+
+/** Dónde ver un parecido que está en un grupo. Con crédito vive en el mes siguiente, salvo los fijos del grupo. */
+export function similarInGroupPath(similar: SimilarExpense): string {
+  const [year, month] = similar.date.split('-').map(Number);
+  const nextMonth = similar.paymentType === 'credit' && similar.recurringTemplateId == null;
+  const period = new Date(year, month - 1 + (nextMonth ? 1 : 0), 1);
+  return `/groups/${similar.groupId}?year=${period.getFullYear()}&month=${period.getMonth() + 1}&expense=${similar.id}`;
 }

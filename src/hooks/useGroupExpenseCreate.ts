@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { checkSimilarExpenses, createExpense } from '@/api/expenses';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import type { ExpenseCreate, ExpenseResponse } from '@/types/expense';
+import type { ExpenseCreate, SimilarExpense } from '@/types/expense';
 
 interface UseGroupExpenseCreateOptions {
   groupId: number;
@@ -13,7 +13,7 @@ interface UseGroupExpenseCreateResult {
   /** Submit an expense — runs dup-check first, may set duplicates instead of saving */
   create: (data: ExpenseCreate) => Promise<void>;
   /** Pending duplicates found — show confirm dialog when non-empty */
-  duplicates: ExpenseResponse[];
+  duplicates: SimilarExpense[];
   /** The pending expense waiting for dup-confirm */
   pendingExpense: ExpenseCreate | null;
   /** User confirmed — proceed with saving despite duplicates */
@@ -27,7 +27,7 @@ export function useGroupExpenseCreate({
   onDone,
 }: UseGroupExpenseCreateOptions): UseGroupExpenseCreateResult {
   const { t } = useTranslation();
-  const [duplicates, setDuplicates] = useState<ExpenseResponse[]>([]);
+  const [duplicates, setDuplicates] = useState<SimilarExpense[]>([]);
   const [pendingExpense, setPendingExpense] = useState<ExpenseCreate | null>(null);
 
   const submit = useCallback(
@@ -53,6 +53,8 @@ export function useGroupExpenseCreate({
         data.description,
         data.date,
         data.currency === 'USD' ? 'USD' : 'ARS',
+        // Un préstamo es entre personas de este grupo: no tiene gemelo en otro.
+        data.category.name !== 'prestamo',
       );
       if (similar && similar.length > 0) {
         setPendingExpense(data);
