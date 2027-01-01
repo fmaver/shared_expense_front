@@ -11,6 +11,7 @@ import { useGroupExpenseCreate } from '@/hooks/useGroupExpenseCreate';
 import { useIsland } from '@/contexts/IslandContext';
 import { useExpenseRefresh } from '@/contexts/ExpenseRefreshContext';
 import { AddExpenseDialog } from '@/components/expenses/AddExpenseDialog';
+import { SimilarExpenseDialog } from '@/components/expenses/SimilarExpenseDialog';
 import { PersonalExpenseSheet } from '@/components/personal/PersonalExpenseSheet';
 import { SuggestedPill } from '@/components/expenses/ScanReview';
 import {
@@ -18,9 +19,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
 } from '@/components/ui/dialog';
-import { Button } from '@/components/ui/button';
 import { ChevronRight, User, Users } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -63,7 +62,6 @@ function GroupExpenseDialogs({
   scanDraft: ExpenseDraft | null;
   onSaved?: () => void;
 }) {
-  const { t } = useTranslation();
   const island = useIsland();
   const { requestExpenseRefresh } = useExpenseRefresh();
   const [currentMemberId, setCurrentMemberId] = useState<number | null>(null);
@@ -136,43 +134,12 @@ function GroupExpenseDialogs({
       )}
 
 
-      {/* Duplicate-confirm dialog — mirrors ExpensesDashboard lines 276-299 */}
-      <Dialog
-        open={duplicates.length > 0}
-        onOpenChange={isOpen => { if (!isOpen) cancel(); }}
-      >
-        <DialogContent className="sm:max-w-sm">
-          <DialogHeader>
-            <DialogTitle>{t('expenses.duplicateTitle')}</DialogTitle>
-          </DialogHeader>
-          <div className="text-sm space-y-1 text-muted-foreground">
-            <p>{t('expenses.duplicateDesc')}</p>
-            {duplicates[0] && (
-              <div className="mt-2 bg-muted rounded-lg p-3 text-foreground space-y-0.5">
-                <p className="font-medium">{duplicates[0].description}</p>
-                <p className="text-xs text-muted-foreground">
-                  ${duplicates[0].amount.toLocaleString('es-AR', { minimumFractionDigits: 2 })} ·{' '}
-                  {duplicates[0].date}
-                </p>
-              </div>
-            )}
-            <p className="mt-2">{t('expenses.addAnywayQuestion')}</p>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={cancel}>
-              {t('expenses.cancel')}
-            </Button>
-            <Button
-              className="bg-brand hover:bg-brand/90 text-primary-foreground"
-              onClick={async () => {
-                if (pendingExpense) await confirm();
-              }}
-            >
-              {t('expenses.addAnyway')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <SimilarExpenseDialog
+        similar={duplicates[0]}
+        groupId={groupId}
+        onCancel={cancel}
+        onConfirm={async () => { if (pendingExpense) await confirm(); }}
+      />
     </>
   );
 }

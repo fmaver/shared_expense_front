@@ -23,6 +23,13 @@ export interface ExpenseCreate {
   currency?: string;
 }
 
+/** Un posible duplicado, y el grupo donde está (puede no ser el que se está cargando). */
+export type SimilarExpense = ExpenseResponse & {
+  groupId?: number | null;
+  groupName?: string | null;
+  isPersonal?: boolean;
+};
+
 export interface ExpenseResponse extends Omit<ExpenseCreate, 'category'> {
   id: number;
   category: string;

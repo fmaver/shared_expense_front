@@ -1,5 +1,5 @@
 import { config } from '../config/env';
-import type { ExpenseCreate, ExpenseResponse, MonthlyBalanceResponse } from '../types/expense';
+import type { ExpenseCreate, ExpenseResponse, MonthlyBalanceResponse, SimilarExpense } from '../types/expense';
 
 export async function createExpense(groupId: number, expense: ExpenseCreate): Promise<{ data: ExpenseResponse | null; error: string | null }> {
   try {
@@ -28,6 +28,10 @@ export async function createExpense(groupId: number, expense: ExpenseCreate): Pr
   }
 }
 
+/**
+ * Gastos parecidos al que se está por guardar. Con `allGroups` busca en todos tus grupos y en lo
+ * personal (cada resultado dice dónde está), con los de `groupId` primero.
+ */
 export async function checkSimilarExpenses(
   groupId: number,
   year: number,
@@ -36,7 +40,8 @@ export async function checkSimilarExpenses(
   description: string,
   expenseDate: string,
   currency: 'ARS' | 'USD' = 'ARS',
-): Promise<{ data: ExpenseResponse[] | null; error: string | null }> {
+  allGroups = true,
+): Promise<{ data: SimilarExpense[] | null; error: string | null }> {
   try {
     const token = localStorage.getItem('token');
     if (!token) return { data: null, error: 'No authentication token found' };
@@ -47,6 +52,7 @@ export async function checkSimilarExpenses(
       description,
       date: expenseDate,
       currency,
+      allGroups: String(allGroups),
     });
     const response = await fetch(
       `${config.apiBaseUrl}/api/v1/groups/${groupId}/expenses/similar?${params}`,
